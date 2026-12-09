@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <title>캘린더</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23fff'/%3E%3Crect width='64' height='18' rx='14' fill='%23ff3b30'/%3E%3Crect y='10' width='64' height='8' fill='%23ff3b30'/%3E%3Ctext x='32' y='52' font-family='-apple-system,Helvetica,Arial' font-size='30' font-weight='600' text-anchor='middle' fill='%231d1d1f'%3E9%3C/text%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="캘린더">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="#" id="brand">캘린더</a>
+
+      <div class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="search" type="search" placeholder="일정 검색" autocomplete="off" aria-label="일정 검색">
+        <div class="search-results" id="search-results" hidden></div>
+      </div>
+
+      <div class="nav-actions">
+        <button class="btn btn-secondary" id="btn-fixed" title="매주 반복되는 고정 일정 추가">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5M9 3h6l-1 7 3 3v2H7v-2l3-3z"/></svg>
+          <span class="label">고정 일정 추가</span><span class="label-short">고정</span>
+        </button>
+        <button class="btn btn-primary" id="btn-new" title="새 일정 (N)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span class="label">새 일정</span>
+        </button>
+        <div class="more-wrap">
+          <button class="icon-btn" id="btn-more" aria-label="더보기" aria-haspopup="menu">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+          </button>
+          <div class="menu" id="menu" role="menu" hidden>
+            <button role="menuitem" data-action="fixed">고정 일정 관리</button>
+            <button role="menuitem" data-action="cats">카테고리 관리</button>
+            <hr>
+            <button role="menuitem" data-action="export">백업 내보내기</button>
+            <button role="menuitem" data-action="import">백업 가져오기</button>
+          </div>
+          <input type="file" id="import-file" accept="application/json,.json" hidden>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="eyebrow" id="eyebrow"></p>
+      <h1 id="title"></h1>
+      <div class="toolbar">
+        <div class="pager">
+          <button class="round-btn" id="prev" aria-label="이전">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <button class="btn btn-ghost" id="today">오늘</button>
+          <button class="round-btn" id="next" aria-label="다음">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
+        <div class="segmented" role="tablist" id="views">
+          <button role="tab" data-view="month">월</button>
+          <button role="tab" data-view="week">주</button>
+          <button role="tab" data-view="day">일</button>
+        </div>
+      </div>
+      <div class="legend" id="legend"></div>
+    </section>
+
+    <section class="board" id="view"></section>
+
+    <section class="agenda" id="agenda" hidden></section>
+
+    <p class="footnote">일정은 이 브라우저에 저장돼요. 다른 기기로 옮길 땐 ⋯ 메뉴의 백업 내보내기를 이용하세요.</p>
+  </main>
+
+  <!-- 일정 편집 -->
+  <dialog class="sheet" id="ev-dialog">
+    <form method="dialog" id="ev-form" novalidate>
+      <header class="sheet-head">
+        <h2 id="ev-heading">새 일정</h2>
+        <p class="sheet-note" id="ev-note" hidden></p>
+      </header>
+      <div class="field">
+        <input id="ev-title" class="input input-lg" placeholder="제목" required maxlength="120">
+      </div>
+      <div class="row">
+        <label class="field grow"><span>날짜</span><input id="ev-date" type="date" class="input" required></label>
+        <label class="switch-field"><span>종일</span><input id="ev-allday" type="checkbox" class="switch"></label>
+      </div>
+      <div class="row" id="ev-times">
+        <label class="field grow"><span>시작</span><input id="ev-start" type="time" class="input" step="300"></label>
+        <label class="field grow"><span>종료</span><input id="ev-end" type="time" class="input" step="300"></label>
+      </div>
+      <div class="field"><span>카테고리</span><div class="cat-picker" id="ev-cats"></div></div>
+      <div class="row">
+        <label class="field grow"><span>반복</span>
+          <select id="ev-repeat" class="input">
+            <option value="none">반복 안 함</option>
+            <option value="daily">매일</option>
+            <option value="weekly">매주</option>
+            <option value="monthly">매월</option>
+            <option value="yearly">매년</option>
+          </select>
+        </label>
+        <label class="field grow" id="ev-until-wrap"><span>반복 종료일 (선택)</span><input id="ev-until" type="date" class="input"></label>
+      </div>
+      <label class="field"><span>메모</span><textarea id="ev-memo" class="input" rows="3" maxlength="2000"></textarea></label>
+      <footer class="sheet-foot" id="ev-foot"></footer>
+    </form>
+  </dialog>
+
+  <!-- 고정 일정 -->
+  <dialog class="sheet sheet-wide" id="fx-dialog">
+    <form method="dialog" id="fx-form" novalidate>
+      <header class="sheet-head">
+        <h2>고정 일정</h2>
+        <p class="sheet-sub">한 번 등록하면 모든 주의 달력에 자동으로 표시돼요.</p>
+      </header>
+      <div class="fx-editor">
+        <div class="field"><input id="fx-title" class="input input-lg" placeholder="예: 주간 회의" maxlength="120"></div>
+        <div class="field"><span>요일</span><div class="days" id="fx-days"></div></div>
+        <div class="row">
+          <label class="field grow"><span>시작</span><input id="fx-start" type="time" class="input" step="300" value="14:30"></label>
+          <label class="field grow"><span>종료</span><input id="fx-end" type="time" class="input" step="300" value="15:30"></label>
+        </div>
+        <div class="field"><span>카테고리</span><div class="cat-picker" id="fx-cats"></div></div>
+        <div class="row">
+          <label class="field grow"><span>적용 시작일 (선택)</span><input id="fx-from" type="date" class="input"></label>
+          <label class="field grow"><span>적용 종료일 (선택)</span><input id="fx-until" type="date" class="input"></label>
+        </div>
+        <div class="fx-actions">
+          <button type="button" class="btn btn-ghost" id="fx-cancel-edit" hidden>편집 취소</button>
+          <button type="button" class="btn btn-primary" id="fx-save">추가</button>
+        </div>
+      </div>
+      <div class="fx-list-head">등록된 고정 일정</div>
+      <ul class="fx-list" id="fx-list"></ul>
+      <footer class="sheet-foot"><span class="spacer"></span><button class="btn btn-secondary" value="close">완료</button></footer>
+    </form>
+  </dialog>
+
+  <!-- 카테고리 -->
+  <dialog class="sheet" id="cat-dialog">
+    <form method="dialog" id="cat-form" novalidate>
+      <header class="sheet-head"><h2>카테고리</h2><p class="sheet-sub">색상을 눌러 바꿀 수 있어요.</p></header>
+      <ul class="cat-list" id="cat-list"></ul>
+      <button type="button" class="btn btn-ghost add-cat" id="cat-add">+ 카테고리 추가</button>
+      <footer class="sheet-foot"><span class="spacer"></span><button class="btn btn-primary" value="close">완료</button></footer>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="holidays.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
