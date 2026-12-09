@@ -1630,3 +1630,7 @@ body:has(.site-dragging) { cursor: grabbing; user-select: none; -webkit-user-sel
   .sidebar { scrollbar-width: thin; scrollbar-color: transparent transparent; }
   .sidebar.show-scroll { scrollbar-color: rgba(128, 128, 128, 0.5) transparent; }
 }
+@media (max-width: 640px) {
+  .legend { padding: 4px 14px 6px 3px; margin: -4px -14px -6px -3px; align-items: center; }
+  .legend button { flex: none; }
+}
