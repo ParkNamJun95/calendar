@@ -1569,3 +1569,37 @@ body:has(.site-dragging) { cursor: grabbing; user-select: none; -webkit-user-sel
 .sync-or { font-size: 13px; color: var(--text-2); }
 #sync-off { display: flex; flex-direction: column; gap: 6px; }
 #sync-off[hidden] { display: none; }
+
+/* ===== 카테고리 선택: 기본은 전체, 누르면 눌린 상자 ===== */
+/* 사이드바 */
+.side-cat { border: 1px solid transparent; transition: background .15s, box-shadow .15s, transform .12s, opacity .15s; }
+.side-cat .side-check, .side-cat.off .side-check { background: var(--c); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35); width: 12px; height: 12px; border-radius: 4px; }
+.side-cat .side-check::after { display: none; }
+.side-cat .side-cat-name { color: var(--text); }
+.side-cat.on {
+  background: color-mix(in srgb, var(--c) 16%, var(--surface));
+  border-color: color-mix(in srgb, var(--c) 55%, transparent);
+  box-shadow: inset 0 2px 5px color-mix(in srgb, var(--c) 30%, rgba(0, 0, 0, 0.12)), inset 0 -1px 0 rgba(255, 255, 255, 0.5);
+  transform: translateY(1px);
+}
+.side-cat.on .side-cat-name { font-weight: 700; color: color-mix(in srgb, var(--c) 60%, var(--text)); }
+.side-cat.on .side-check::after {
+  display: block; content: ""; position: absolute; left: 3.6px; top: 1.2px; width: 3px; height: 6.5px;
+  border: solid #fff; border-width: 0 1.8px 1.8px 0; transform: rotate(45deg);
+}
+.side-cat.dim { opacity: 0.45; }
+.side-cat.dim:hover { opacity: 0.8; }
+.side-cat-all { text-align: left; font-size: 13px; font-weight: 600; color: var(--link); padding: 6px 8px; border-radius: 8px; }
+.side-cat-all:hover { background: var(--fill); }
+
+/* 상단(모바일) 카테고리 칩 */
+.legend button { border: 1px solid transparent; transition: background .15s, box-shadow .15s, transform .12s, opacity .15s; }
+.legend button.on {
+  background: color-mix(in srgb, var(--c) 18%, var(--surface));
+  border-color: color-mix(in srgb, var(--c) 60%, transparent);
+  box-shadow: inset 0 2px 5px color-mix(in srgb, var(--c) 30%, rgba(0, 0, 0, 0.12));
+  color: color-mix(in srgb, var(--c) 60%, var(--text)); font-weight: 700; transform: translateY(1px);
+}
+.legend button.dim { opacity: 0.45; }
+.legend button.off { opacity: 1; }
+.legend button.off .dot { background: var(--c); box-shadow: none; }

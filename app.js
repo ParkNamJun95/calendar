@@ -34,7 +34,7 @@
   ];
 
   function blank() {
-    return { categories: clone(DEFAULT_CATS), events: [], fixed: [], notes: [], sites: [], hidden: [], view: 'month', page: 'calendar', _tomb: {} };
+    return { categories: clone(DEFAULT_CATS), events: [], fixed: [], notes: [], sites: [], hidden: [], filter: [], view: 'month', page: 'calendar', _tomb: {} };
   }
   function normalize(s) {
     const b = blank();
@@ -43,7 +43,8 @@
       categories: Array.isArray(s.categories) && s.categories.length ? s.categories : b.categories,
       events: Array.isArray(s.events) ? s.events : [],
       fixed: Array.isArray(s.fixed) ? s.fixed : [],
-      hidden: Array.isArray(s.hidden) ? s.hidden : [],
+      hidden: [],
+      filter: Array.isArray(s.filter) ? s.filter : [],
       view: ['month', 'week', 'day'].includes(s.view) ? s.view : 'month',
       notes: Array.isArray(s.notes) ? s.notes : [],
       sites: Array.isArray(s.sites) ? s.sites : [],
@@ -183,7 +184,7 @@
       if (fixedOn(f, ds)) out.push({ kind: 'fixed', id: f.id, title: withPlace(f), allDay: false, start: f.start, end: f.end, cat: f.cat, date: ds, done: isDone(f, ds) });
     }
     return out
-      .filter((i) => !state.hidden.includes(i.cat))
+      .filter((i) => !state.filter.length || state.filter.includes(i.cat))
       .sort((a, b) => (b.allDay - a.allDay) || (a.start || '').localeCompare(b.start || '') || a.title.localeCompare(b.title));
   }
   function nextOccurrence(ev) {
@@ -279,6 +280,12 @@
     if (state.page !== 'calendar') setPage('calendar'); else render();
   });
 
+  function toggleFilter(id) {
+    state.filter = state.filter.includes(id) ? state.filter.filter((x) => x !== id) : [...state.filter, id];
+    if (state.filter.length >= state.categories.length) state.filter = [];
+    save(); render();
+  }
+
   function renderSidebar() {
     renderSites();
     if (miniFollow) miniMonth = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
@@ -290,11 +297,12 @@
     $('#side-week').textContent = `${DOW[now.getDay()]}요일${hol ? ' · ' + hol : ''}`;
     $$('[data-page]').forEach((b) => b.classList.toggle('active', b.dataset.page === state.page));
     $('#note-count').textContent = state.notes.length || '';
+    const fActive = state.filter.length > 0;
     $('#side-cats').innerHTML = state.categories.map((c) => {
-      const off = state.hidden.includes(c.id);
-      return `<button class="side-cat ${off ? 'off' : ''}" data-cat="${esc(c.id)}" style="--c:${esc(c.color)}" title="눌러서 보이기/숨기기">
+      const on = state.filter.includes(c.id);
+      return `<button class="side-cat ${on ? 'on' : ''} ${fActive && !on ? 'dim' : ''}" data-cat="${esc(c.id)}" style="--c:${esc(c.color)}" aria-pressed="${on}" title="${on ? '다시 누르면 선택 해제' : '이 카테고리만 보기'}">
         <span class="side-check"></span><span class="side-cat-name">${esc(c.name)}</span></button>`;
-    }).join('');
+    }).join('') + (fActive ? '<button class="side-cat-all" data-cat-all>전체 보기</button>' : '');
     const fx = [...state.fixed].sort((a, b) => a.start.localeCompare(b.start));
     $('#side-fixed').innerHTML = fx.length
       ? fx.map((f) => `<button class="side-fx ${f.active === false ? 'off' : ''}" data-fixed="${esc(f.id)}" style="--c:${esc(catOf(f.cat).color)}">
@@ -304,7 +312,7 @@
 
   function renderLegend() {
     $('#legend').innerHTML = state.categories.map((c) =>
-      `<button class="${state.hidden.includes(c.id) ? 'off' : ''}" data-cat="${esc(c.id)}" style="--c:${esc(c.color)}" title="눌러서 보이기/숨기기"><span class="dot"></span>${esc(c.name)}</button>`
+      `<button class="${state.filter.includes(c.id) ? 'on' : ''} ${state.filter.length && !state.filter.includes(c.id) ? 'dim' : ''}" data-cat="${esc(c.id)}" style="--c:${esc(c.color)}" aria-pressed="${state.filter.includes(c.id)}"><span class="dot"></span>${esc(c.name)}</button>`
     ).join('');
   }
 
@@ -711,7 +719,7 @@
     const fallback = state.categories[0].id;
     state.events.forEach((ev) => { if (ev.cat === id) ev.cat = fallback; });
     state.fixed.forEach((f) => { if (f.cat === id) f.cat = fallback; });
-    state.hidden = state.hidden.filter((h) => h !== id);
+    state.filter = state.filter.filter((h) => h !== id);
     save(); renderCats(); render();
     toast(`해당 일정은 '${state.categories[0].name}'(으)로 옮겼어요`);
   });
@@ -995,7 +1003,7 @@
     const b = e.target.closest('[data-cat]');
     if (!b) return;
     const id = b.dataset.cat;
-    state.hidden = state.hidden.includes(id) ? state.hidden.filter((h) => h !== id) : [...state.hidden, id];
+    toggleFilter(id); return;
     save(); render();
   });
   function defaultNewDate() {
@@ -1037,10 +1045,11 @@
   $('#sidebar').addEventListener('click', (e) => {
     const act = e.target.closest('[data-action]');
     if (act) { runAction(act.dataset.action); return; }
+    if (e.target.closest('[data-cat-all]')) { state.filter = []; save(); render(); return; }
     const cat = e.target.closest('[data-cat]');
     if (cat) {
       const id = cat.dataset.cat;
-      state.hidden = state.hidden.includes(id) ? state.hidden.filter((h) => h !== id) : [...state.hidden, id];
+      toggleFilter(id); return;
       save(); render(); return;
     }
     const fx = e.target.closest('[data-fixed]');
