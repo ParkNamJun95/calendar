@@ -1634,3 +1634,8 @@ body:has(.site-dragging) { cursor: grabbing; user-select: none; -webkit-user-sel
   .legend { padding: 4px 14px 6px 3px; margin: -4px -14px -6px -3px; align-items: center; }
   .legend button { flex: none; }
 }
+/* 모바일: 상단 메뉴 · 달력 · 오늘 일정 사이 간격 */
+@media (max-width: 640px) {
+  .hero { padding: 16px 4px 16px; gap: 12px 8px; }
+  .agenda { margin-top: 16px; }
+}
