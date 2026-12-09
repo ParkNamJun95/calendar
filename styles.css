@@ -1651,3 +1651,37 @@ body:has(.site-dragging) { cursor: grabbing; user-select: none; -webkit-user-sel
 .num .n-short { display: inline !important; }
 .is-month .num.first { font-weight: 600; padding: 0 4px; }
 .is-month .cell.today .num.first { width: 26px; padding: 0; border-radius: 50%; }
+
+/* ===== 칸 넘침 방지 + 펼침 창 ===== */
+#view { position: relative; }
+.is-month .cell { overflow: hidden; position: relative; min-width: 0; }
+.is-month .chips { overflow: hidden; }
+.more { display: block; width: 100%; font-size: 11.5px; font-weight: 600; color: var(--text-2); text-align: left; padding: 1px 6px; border-radius: 6px; }
+.more:hover { background: var(--fill); color: var(--text); }
+.day-pop {
+  position: absolute; z-index: 30; overflow-y: auto; padding: 10px 10px 8px; border-radius: 16px;
+  background: var(--glass-strong); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px);
+  box-shadow: inset 0 0 0 0.5px var(--glass-line), 0 0 0 0.5px var(--glass-edge), 0 18px 48px rgba(0, 0, 0, 0.2);
+  animation: pop-open .18s cubic-bezier(.2, .8, .2, 1);
+  transform-origin: top center;
+}
+@keyframes pop-open { from { opacity: 0; transform: scale(.96) translateY(-4px); } }
+.day-pop-head { display: flex; align-items: center; justify-content: center; gap: 6px; position: relative; padding: 2px 0 8px; }
+.day-pop-dow { font-size: 12px; font-weight: 600; color: var(--text-2); }
+.day-pop-num { font-size: 20px; font-weight: 700; }
+.day-pop-close { position: absolute; right: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: var(--text-2); }
+.day-pop-close:hover { background: var(--fill); }
+.day-pop-close svg { width: 14px; height: 14px; stroke-width: 2.4; }
+.day-pop .chips { display: flex; flex-direction: column; gap: 3px; overflow: visible; }
+.day-pop .chip { height: auto; }
+.day-pop-add { width: 100%; margin-top: 6px; padding: 6px; border-radius: 8px; font-size: 12.5px; font-weight: 600; color: var(--link); text-align: left; }
+.day-pop-add:hover { background: var(--fill); }
+@media (max-width: 640px) {
+  .more { font-size: 9.5px; padding: 0 3px; }
+}
+.day-pop { background: color-mix(in srgb, var(--surface) 97%, transparent); }
+@media (max-width: 640px) { .is-month .cell { height: 76px; min-height: 0; } }
+@media (max-width: 640px) {
+  .is-month .cell { height: 80px; }
+  .more { font-size: 9.5px; font-weight: 700; line-height: 1.2; padding: 0 3px; }
+}

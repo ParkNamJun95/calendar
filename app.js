@@ -170,7 +170,9 @@
     const done = !list.includes(ds);
     src.doneDates = done ? [...list, ds] : list.filter((d) => d !== ds);
     scrollTop = $('.tg-scroll', view)?.scrollTop ?? null;
+    const popDate = $('.day-pop', view)?.dataset.date;
     save(); render();
+    if (popDate) requestAnimationFrame(() => requestAnimationFrame(() => openDayPop(popDate)));
     if (done) toast('완료했어요', () => toggleDone(kind, id, ds));
   }
   const CHECK = (i, big) => `<button type="button" class="check ${big ? 'big' : ''}" data-check data-kind="${i.kind}" data-id="${esc(i.id)}" data-date="${i.date}" aria-pressed="${i.done}" aria-label="${i.done ? '완료 취소' : '완료로 표시'}" style="--c:${esc(catOf(i.cat).color)}"></button>`;
@@ -363,7 +365,7 @@
     for (let i = 0; i < weeks * 7; i++) {
       const d = addDays(start, i), ds = fmt(d), hol = holiday(ds);
       const items = itemsOn(ds);
-      const shown = items.length > max ? items.slice(0, max - 1) : items;
+      const shown = items;
       const cls = [
         'cell',
         d.getMonth() !== mo && 'other',
@@ -375,11 +377,86 @@
       ].filter(Boolean).join(' ');
       html += `<div class="${cls}" data-date="${ds}">
         <div class="cell-head"><span class="num ${d.getDate() === 1 ? 'first' : ''}">${d.getDate() === 1 ? `<span class="n-full">${d.getMonth() + 1}월 1일</span><span class="n-short">1</span>` : d.getDate()}</span></div>
-        <div class="chips">${hol ? `<div class="hol-chip" title="${esc(hol)}">${esc(hol)}</div>` : ''}${shown.map(chipHTML).join('')}${items.length > shown.length ? `<button class="more" data-more="${ds}">+${items.length - shown.length}개 더</button>` : ''}</div>
+        <div class="chips">${hol ? `<div class="hol-chip" title="${esc(hol)}">${esc(hol)}</div>` : ''}${shown.map(chipHTML).join('')}<button class="more" data-more="${ds}" hidden></button></div>
       </div>`;
     }
     view.innerHTML = html + '</div></div>';
+    requestAnimationFrame(fitCells);
   }
+
+  /* 칸에 들어가는 만큼만 보여 주고, 넘치면 '⋯ N개 더' */
+  function fitCells() {
+    closeDayPop();
+    $$('.month .cell', view).forEach((cell) => {
+      const box = $('.chips', cell);
+      const more = $('.more', box);
+      const kids = [...box.children].filter((x) => x !== more);
+      kids.forEach((k) => (k.style.display = ''));
+      more.hidden = true;
+      const limit = cell.getBoundingClientRect().bottom - 3;
+      if (!kids.length || kids[kids.length - 1].getBoundingClientRect().bottom <= limit) return;
+      more.hidden = false;
+      more.textContent = '⋯';
+      const moreH = more.getBoundingClientRect().height + 2;
+      let hiddenCount = 0;
+      for (let i = kids.length - 1; i >= 0; i--) {
+        if (kids[i].getBoundingClientRect().bottom > limit - moreH || hiddenCount === 0 && i === kids.length - 1) {
+          kids[i].style.display = 'none'; hiddenCount++;
+        } else break;
+      }
+      const label = (n) => (isMobile() ? `+${n}` : `⋯ ${n}개 더`);
+      more.textContent = label(hiddenCount);
+      while (more.getBoundingClientRect().bottom > limit) {
+        const vis = kids.filter((k) => k.style.display !== 'none');
+        if (vis.length <= 1) break; // 최소 한 개는 보이게
+        vis[vis.length - 1].style.display = 'none'; hiddenCount++;
+        more.textContent = label(hiddenCount);
+      }
+      // 하나도 안 보이면 첫 번째는 보여 주기
+      if (!kids.some((k) => k.style.display !== 'none') && kids.length) {
+        kids[0].style.display = ''; hiddenCount--;
+        more.textContent = label(hiddenCount);
+        if (hiddenCount <= 0) more.hidden = true;
+      }
+    });
+  }
+  let fitTimer;
+  window.addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = setTimeout(() => { if (state.view === 'month') fitCells(); }, 120); });
+
+  /* '⋯ N개 더'를 누르면 그 칸이 아래로 펼쳐지는 창 */
+  function closeDayPop() { $('.day-pop', view)?.remove(); }
+  function openDayPop(ds) {
+    closeDayPop();
+    const cell = $(`.cell[data-date="${ds}"]`, view);
+    if (!cell) return;
+    const d = parse(ds), hol = holiday(ds);
+    const items = itemsOn(ds);
+    const pop = document.createElement('div');
+    pop.className = 'day-pop';
+    pop.dataset.date = ds;
+    pop.innerHTML = `<div class="day-pop-head"><span class="day-pop-dow">${DOW[d.getDay()]}</span><span class="day-pop-num">${d.getDate()}</span>
+        <button class="day-pop-close" data-pop-close aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <div class="chips">${hol ? `<div class="hol-chip">${esc(hol)}</div>` : ''}${items.map(chipHTML).join('')}</div>
+      <button class="day-pop-add" data-add="${ds}">+ 이 날 일정 추가</button>`;
+    view.appendChild(pop);
+    const vr = view.getBoundingClientRect(), cr = cell.getBoundingClientRect();
+    const w = Math.max(cr.width + 24, 220);
+    let left = cr.left - vr.left - 12;
+    left = Math.max(6, Math.min(left, vr.width - w - 6));
+    let top = cr.top - vr.top - 6;
+    pop.style.left = `${left}px`; pop.style.top = `${top}px`; pop.style.width = `${w}px`;
+    const ph = pop.getBoundingClientRect().height;
+    if (top + ph > vr.height - 6) top = Math.max(6, vr.height - ph - 6);
+    pop.style.top = `${top}px`;
+    pop.style.maxHeight = `${vr.height - 12}px`;
+  }
+  document.addEventListener('click', (e) => {
+    const pop = $('.day-pop', view);
+    if (!pop) return;
+    if (e.target.closest('[data-pop-close]')) { closeDayPop(); return; }
+    if (!e.target.closest('.day-pop') && !e.target.closest('[data-more]') && !e.target.closest('dialog')) closeDayPop();
+  }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) closeDayPop(); });
 
   function layout(items) {
     const evs = items.map((i) => {
@@ -831,7 +908,7 @@
     const more = e.target.closest('[data-more]');
     if (more) {
       if (isMobile()) selectDate(more.dataset.more);
-      else { cursor = parse(more.dataset.more); setView('day'); }
+      else openDayPop(more.dataset.more);
       return;
     }
     const addHere = e.target.closest('[data-add]');
