@@ -1633,6 +1633,17 @@
     renderSyncStatus();
     if (Sync.lastErr) toast('연동 서버에 연결하지 못했어요');
   });
+  $('#sync-join').addEventListener('click', async () => {
+    const m = $('#sync-paste').value.trim().match(/(?:sync=)?([a-z0-9]{12})\s*$/i);
+    if (!m) { $('#sync-paste').classList.add('invalid'); toast('연동 링크를 확인해 주세요'); return; }
+    $('#sync-paste').classList.remove('invalid');
+    $('#sync-join').disabled = true;
+    await Sync.join(m[1].toLowerCase());
+    $('#sync-join').disabled = false;
+    $('#sync-paste').value = '';
+    renderSyncStatus();
+    toast(Sync.lastErr ? '연동 서버에 연결하지 못했어요' : '연동됐어요! 이제 기기끼리 자동으로 맞춰져요');
+  });
   $('#sync-copy').addEventListener('click', async () => {
     const v = Sync.linkUrl();
     try { await navigator.clipboard.writeText(v); }
