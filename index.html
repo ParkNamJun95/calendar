@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="캘린더">
   <meta name="format-detection" content="telephone=no">
-  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
 <div class="app">
@@ -151,11 +151,12 @@
             <button class="icon-btn" id="note-delete" aria-label="메모 삭제" title="메모 삭제">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
             </button>
+            <button class="btn btn-primary note-done" id="note-done" title="저장하고 목록으로 (Esc)">완료</button>
           </div>
           <input id="note-title" class="note-title" placeholder="제목" maxlength="200" autocomplete="off">
           <textarea id="note-body" class="note-body" placeholder="내용을 입력하세요"></textarea>
           <div class="note-empty" id="note-empty" hidden>
-            <p>메모가 없어요</p>
+            <p id="note-empty-text">메모가 없어요</p>
             <button class="btn btn-primary" id="note-empty-new">새 메모 쓰기</button>
           </div>
         </section>
@@ -254,7 +255,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="holidays.js?v=5"></script>
-  <script src="app.js?v=5"></script>
+  <script src="holidays.js?v=6"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

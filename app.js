@@ -964,6 +964,7 @@
     renderNoteList();
     const n = noteById(currentNote);
     $('#note-empty').hidden = !!n;
+    $('#note-empty-text').textContent = state.notes.length ? '왼쪽에서 메모를 고르거나 새로 써 보세요' : '메모가 없어요';
     $$('#note-title, #note-body, .note-toolbar').forEach((el) => (el.hidden = !n));
     if (n && fillEditor) {
       $('#note-title').value = n.title;
@@ -1015,6 +1016,22 @@
     currentNote = isMobile() ? null : currentNote;
     renderNotes(false);
   });
+  function finishNote() {
+    const n = noteById(currentNote);
+    clearTimeout(noteTimer);
+    noteDirty = false;
+    const empty = n && !n.title.trim() && !n.body.trim();
+    currentNote = null;
+    noteOpenMobile = false;
+    cleanupEmptyNotes();
+    save();
+    document.activeElement?.blur();
+    renderNotes(true);
+    if (n && !empty) toast('메모를 저장했어요');
+  }
+  $('#note-done').addEventListener('click', finishNote);
+  $('#note-editor').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); finishNote(); } });
+
   $('#note-delete').addEventListener('click', () => {
     const n = noteById(currentNote);
     if (!n) return;
