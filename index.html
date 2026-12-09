@@ -14,18 +14,18 @@
       document.getElementById('theme-color').content = t === 'dark' ? '#000000' : '#f5f5f7';
     })();
   </script>
-  <title>캘린더</title>
+  <title>Calendar</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23fff'/%3E%3Crect width='64' height='18' rx='14' fill='%23ff3b30'/%3E%3Crect y='10' width='64' height='8' fill='%23ff3b30'/%3E%3Ctext x='32' y='52' font-family='-apple-system,Helvetica,Arial' font-size='30' font-weight='600' text-anchor='middle' fill='%231d1d1f'%3E9%3C/text%3E%3C/svg%3E">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="캘린더">
+  <meta name="apple-mobile-web-app-title" content="Calendar">
   <meta name="format-detection" content="telephone=no">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="styles.css?v=25">
+  <link rel="stylesheet" href="styles.css?v=28">
 </head>
 <body>
 <div class="app">
@@ -34,9 +34,50 @@
     <div class="side-today" id="side-today" title="오늘로 이동">
       <div class="side-day-row">
         <div class="side-day" id="side-day"></div>
-        <!-- 빼꼼 쳐다보는 강아지 (사용자 캐릭터 원본 그림) -->
+        <!-- 빼꼼 쳐다보는 강아지 (사용자 캐릭터 원본 그림 + 표정/동작 레이어) -->
         <div class="peek" aria-hidden="true">
-          <img class="piggy pup-img" src="pup-peek.png?v=25" alt="" draggable="false">
+          <div class="pup-stage">
+            <img class="pup-img" src="pup-peek.png?v=28" alt="" draggable="false">
+            <svg class="pup-face" viewBox="0 0 364 340" aria-hidden="true">
+              <!-- 웃는 얼굴 -->
+              <g class="f-smile">
+                <ellipse class="f-cover" cx="112" cy="119" rx="18" ry="18"/>
+                <ellipse class="f-cover" cx="254" cy="120" rx="18" ry="18"/>
+                <path class="f-line" d="M95 127 Q112 104 129 127"/>
+                <path class="f-line" d="M237 128 Q254 105 271 128"/>
+                <ellipse class="f-cover" cx="179" cy="274" rx="30" ry="15"/>
+                <path class="f-mouth" d="M152 264 Q179 306 206 264 Q179 274 152 264 Z"/>
+                <path class="f-tongue" d="M167 281 Q179 296 191 281 Q179 286 167 281 Z"/>
+                <ellipse class="f-blush" cx="78" cy="186" rx="22" ry="11"/>
+                <ellipse class="f-blush" cx="288" cy="186" rx="22" ry="11"/>
+              </g>
+              <!-- 손하트 -->
+              <g class="f-heart">
+                <ellipse class="f-blush" cx="78" cy="186" rx="22" ry="11"/>
+                <ellipse class="f-blush" cx="288" cy="186" rx="22" ry="11"/>
+                <path class="f-big-heart" d="M182 336 C120 300 128 252 160 252 C172 252 180 262 182 270 C184 262 192 252 204 252 C236 252 244 300 182 336 Z"/>
+                <ellipse class="f-paw" cx="138" cy="322" rx="30" ry="24" transform="rotate(-20 138 322)"/>
+                <ellipse class="f-paw" cx="226" cy="322" rx="30" ry="24" transform="rotate(20 226 322)"/>
+              </g>
+              <!-- 화이팅 -->
+              <g class="f-fight">
+                <path class="f-line" d="M88 92 L134 100"/>
+                <path class="f-line" d="M276 92 L230 100"/>
+                <g class="f-fist">
+                  <path class="f-arm-out" d="M312 346 C316 300 326 262 346 226"/>
+                  <path class="f-arm-in" d="M312 346 C316 300 326 262 346 226"/>
+                  <path class="f-paw" d="M322 214 C318 184 342 170 362 172 C386 174 398 192 396 214 C394 238 376 248 356 247 C334 246 324 236 322 214 Z"/>
+                  <path class="f-thin" d="M336 196 Q356 188 378 196 M334 212 Q356 204 380 212 M338 228 Q356 222 374 228"/>
+                  <path class="f-thin" d="M402 160 l16 -16 M412 196 l24 -2 M376 148 l6 -24"/>
+                </g>
+              </g>
+            </svg>
+          </div>
+        </div>
+        <div class="pup-fx" aria-hidden="true">
+          <span class="fx-bubble">화이팅!</span>
+          <span class="fx-heart h1">♥</span><span class="fx-heart h2">♥</span><span class="fx-heart h3">♥</span>
+          <span class="fx-note">헤헤</span>
         </div>
       </div>
       <div class="side-month" id="side-month"></div>
@@ -338,7 +379,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="holidays.js?v=25"></script>
-  <script src="app.js?v=25"></script>
+  <script src="holidays.js?v=28"></script>
+  <script src="app.js?v=28"></script>
 </body>
 </html>

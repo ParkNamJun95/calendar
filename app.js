@@ -1,6 +1,9 @@
 (() => {
   'use strict';
 
+  const SITE_NAME = 'Calendar'; // 브라우저 탭에 표시되는 이름 (고정)
+  document.title = SITE_NAME;
+
   /* ========== 유틸 ========== */
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -173,7 +176,6 @@
     }
     $('#title').textContent = title;
     $$('#views button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === state.view)));
-    document.title = `${title} · 캘린더`;
   }
 
   /* 사이드바 미니 달력 */
@@ -986,7 +988,6 @@
     $('#cal-actions').hidden = p !== 'calendar';
     $('#note-actions').hidden = p !== 'notes';
     if (p === 'sites' && !isMobile()) { setPage('calendar'); return; }
-    document.title = p === 'notes' ? '메모' : p === 'sites' ? '사이트' : `${$('#title').textContent} · 캘린더`;
     if (p === 'notes') {
       if (!isMobile() && !state.notes.some((n) => n.id === currentNote)) currentNote = sortedNotes()[0]?.id || null;
       renderNotes(true);
@@ -1400,6 +1401,22 @@
     requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
   });
   syncThemeButton();
+
+  /* ========== 강아지 동작 로테이션 (5초마다) ========== */
+  (function pupActions() {
+    const row = $('.side-day-row');
+    if (!row || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const acts = ['act-smile', 'act-heart', 'act-fight'];
+    let i = 0;
+    const play = () => {
+      if (document.hidden) return;
+      row.classList.remove(...acts);
+      void row.offsetWidth;
+      row.classList.add(acts[i % acts.length]);
+      i++;
+    };
+    setTimeout(() => { play(); setInterval(play, 5000); }, 2200);
+  })();
 
   /* ========== 토스트 ========== */
   let toastTimer;

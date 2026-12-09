@@ -1,6 +1,6 @@
 {
-  "name": "캘린더",
-  "short_name": "캘린더",
+  "name": "Calendar",
+  "short_name": "Calendar",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
