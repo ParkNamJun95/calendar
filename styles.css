@@ -1148,3 +1148,11 @@ dialog.sheet-small { width: min(420px, calc(100vw - 32px)); }
 @media (max-width: 640px) {
   .tabbar { grid-template-columns: repeat(3, 1fr); width: min(340px, calc(100vw - 40px)); }
 }
+
+/* 미니 달력: 일요일·공휴일 빨강, 토요일 파랑 */
+.mini-dow.sun, .mini-day.sun { color: var(--red); }
+.mini-dow.sat, .mini-day.sat { color: var(--sat); }
+.mini-day.other.sun, .mini-day.other.sat { opacity: 0.45; }
+.mini-day.other { opacity: 0.6; }
+.mini-day.today.sun, .mini-day.today.sat { color: color-mix(in srgb, var(--blue) 70%, var(--text)); }
+:root[data-theme="dark"] .mini-day.today.sun, :root[data-theme="dark"] .mini-day.today.sat { color: #062e6f; }

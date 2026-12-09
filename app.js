@@ -181,12 +181,13 @@
     const start = startOfWeek(miniMonth);
     const t = today();
     const active = state.view === 'month' ? selected : fmt(cursor);
-    let html = DOW.map((d) => `<span class="mini-dow">${d}</span>`).join('');
+    let html = DOW.map((d, i) => `<span class="mini-dow ${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${d}</span>`).join('');
     for (let i = 0; i < 42; i++) {
       const d = addDays(start, i), ds = fmt(d);
       const has = itemsOn(ds).length > 0;
-      const cls = ['mini-day', d.getMonth() !== mo && 'other', ds === t && 'today', ds === active && ds !== t && 'active', has && 'has'].filter(Boolean).join(' ');
-      html += `<button class="${cls}" data-mini="${ds}" aria-label="${d.getMonth() + 1}월 ${d.getDate()}일">${d.getDate()}</button>`;
+      const hol = holiday(ds);
+      const cls = ['mini-day', (d.getDay() === 0 || hol) && 'sun', d.getDay() === 6 && !hol && 'sat', d.getMonth() !== mo && 'other', ds === t && 'today', ds === active && ds !== t && 'active', has && 'has'].filter(Boolean).join(' ');
+      html += `<button class="${cls}" data-mini="${ds}" aria-label="${d.getMonth() + 1}월 ${d.getDate()}일${hol ? ' ' + hol : ''}"${hol ? ` title="${esc(hol)}"` : ''}>${d.getDate()}</button>`;
     }
     $('#mini-grid').innerHTML = html;
   }
