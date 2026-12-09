@@ -240,7 +240,7 @@
 
     let html = '<div class="month"><div class="dow-row">' +
       DOW.map((d, i) => `<div class="dow ${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${d}</div>`).join('') +
-      '</div><div class="month-grid">';
+      `</div><div class="month-grid" style="--weeks:${weeks}">`;
 
     for (let i = 0; i < weeks * 7; i++) {
       const d = addDays(start, i), ds = fmt(d), hol = holiday(ds);
