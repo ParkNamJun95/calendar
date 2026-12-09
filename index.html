@@ -17,25 +17,73 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="nav">
-    <div class="nav-inner">
-      <a class="brand" href="#" id="brand">캘린더</a>
+<div class="app">
+  <!-- 좌측 사이드바 -->
+  <aside class="sidebar" id="sidebar">
+    <div class="side-today" id="side-today" title="오늘로 이동">
+      <div class="side-day" id="side-day"></div>
+      <div class="side-month" id="side-month"></div>
+      <div class="side-week" id="side-week"></div>
+    </div>
 
-      <div class="search">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="search" type="search" placeholder="일정 검색" autocomplete="off" aria-label="일정 검색">
-        <div class="search-results" id="search-results" hidden></div>
-      </div>
+    <nav class="side-nav" aria-label="메뉴">
+      <button class="side-link" data-page="calendar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+        캘린더
+      </button>
+      <button class="side-link" data-page="notes">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
+        메모 <span class="side-count" id="note-count"></span>
+      </button>
+    </nav>
 
-      <div class="nav-actions">
-        <button class="btn btn-secondary" id="btn-fixed" title="매주 반복되는 고정 일정 추가">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5M9 3h6l-1 7 3 3v2H7v-2l3-3z"/></svg>
-          <span class="label">고정 일정 추가</span><span class="label-short">고정</span>
-        </button>
-        <button class="btn btn-primary" id="btn-new" title="새 일정 (N)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-          <span class="label">새 일정</span>
-        </button>
+    <div class="side-section">
+      <div class="side-label">카테고리 <button class="side-edit" data-action="cats">편집</button></div>
+      <div class="side-cats" id="side-cats"></div>
+    </div>
+
+    <div class="side-section">
+      <div class="side-label">고정 일정 <button class="side-edit" data-action="fixed">관리</button></div>
+      <div class="side-fixed" id="side-fixed"></div>
+    </div>
+
+    <div class="side-bottom">
+      <button class="side-link small" data-action="export">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+        백업 내보내기
+      </button>
+      <button class="side-link small" data-action="import">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 21h14"/></svg>
+        백업 가져오기
+      </button>
+    </div>
+  </aside>
+
+  <div class="workspace">
+    <header class="nav">
+      <div class="nav-inner">
+        <div class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="search" type="search" placeholder="일정·메모 검색" autocomplete="off" aria-label="일정과 메모 검색">
+          <div class="search-results" id="search-results" hidden></div>
+        </div>
+
+        <div class="nav-actions" id="cal-actions">
+          <button class="btn btn-secondary" id="btn-fixed" title="매주 반복되는 고정 일정 추가">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5M9 3h6l-1 7 3 3v2H7v-2l3-3z"/></svg>
+            <span class="label">고정 일정 추가</span><span class="label-short">고정</span>
+          </button>
+          <button class="btn btn-primary" id="btn-new" title="새 일정 (N)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span class="label">새 일정</span>
+          </button>
+        </div>
+        <div class="nav-actions" id="note-actions" hidden>
+          <button class="btn btn-primary" id="btn-new-note" title="새 메모 (N)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span class="label">새 메모</span>
+          </button>
+        </div>
         <div class="more-wrap">
           <button class="icon-btn" id="btn-more" aria-label="더보기" aria-haspopup="menu">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
@@ -50,38 +98,83 @@
           <input type="file" id="import-file" accept="application/json,.json" hidden>
         </div>
       </div>
-    </div>
-  </header>
+    </header>
 
-  <main>
-    <section class="hero">
-      <p class="eyebrow" id="eyebrow"></p>
-      <h1 id="title"></h1>
-      <div class="toolbar">
-        <div class="pager">
-          <button class="round-btn" id="prev" aria-label="이전">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
-          </button>
-          <button class="btn btn-ghost" id="today">오늘</button>
-          <button class="round-btn" id="next" aria-label="다음">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-          </button>
+    <!-- 캘린더 -->
+    <main class="page" id="page-calendar">
+      <section class="hero">
+        <div class="hero-title">
+          <h1 id="title"></h1>
+          <p class="eyebrow" id="eyebrow"></p>
         </div>
-        <div class="segmented" role="tablist" id="views">
-          <button role="tab" data-view="month">월</button>
-          <button role="tab" data-view="week">주</button>
-          <button role="tab" data-view="day">일</button>
+        <div class="toolbar">
+          <div class="segmented" role="tablist" id="views">
+            <button role="tab" data-view="month">월</button>
+            <button role="tab" data-view="week">주</button>
+            <button role="tab" data-view="day">일</button>
+          </div>
+          <div class="pager">
+            <button class="round-btn" id="prev" aria-label="이전">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <button class="btn btn-ghost" id="today">오늘</button>
+            <button class="round-btn" id="next" aria-label="다음">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
         </div>
+        <div class="legend" id="legend"></div>
+      </section>
+
+      <section class="board" id="view"></section>
+      <section class="agenda" id="agenda" hidden></section>
+
+      <p class="footnote">일정과 메모는 이 브라우저에 저장돼요. 다른 기기로 옮길 땐 백업 내보내기를 이용하세요.</p>
+    </main>
+
+    <!-- 메모 -->
+    <main class="page notes-page" id="page-notes" hidden>
+      <div class="notes">
+        <section class="note-list-pane">
+          <div class="note-list-head">
+            <h1>메모</h1>
+            <span class="note-total" id="note-total"></span>
+          </div>
+          <ul class="note-list" id="note-list"></ul>
+        </section>
+        <section class="note-editor" id="note-editor">
+          <div class="note-toolbar">
+            <button class="btn btn-ghost note-back" id="note-back">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>메모
+            </button>
+            <span class="note-saved" id="note-saved"></span>
+            <button class="icon-btn" id="note-delete" aria-label="메모 삭제" title="메모 삭제">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+            </button>
+          </div>
+          <input id="note-title" class="note-title" placeholder="제목" maxlength="200" autocomplete="off">
+          <textarea id="note-body" class="note-body" placeholder="내용을 입력하세요"></textarea>
+          <div class="note-empty" id="note-empty" hidden>
+            <p>메모가 없어요</p>
+            <button class="btn btn-primary" id="note-empty-new">새 메모 쓰기</button>
+          </div>
+        </section>
       </div>
-      <div class="legend" id="legend"></div>
-    </section>
+    </main>
+  </div>
+</div>
 
-    <section class="board" id="view"></section>
-
-    <section class="agenda" id="agenda" hidden></section>
-
-    <p class="footnote">일정은 이 브라우저에 저장돼요. 다른 기기로 옮길 땐 ⋯ 메뉴의 백업 내보내기를 이용하세요.</p>
-  </main>
+<!-- 모바일 하단 탭 -->
+<nav class="tabbar" aria-label="메뉴">
+  <button data-page="calendar">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+    <span>캘린더</span>
+  </button>
+  <button data-page="notes">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
+    <span>메모</span>
+  </button>
+</nav>
 
   <!-- 일정 편집 -->
   <dialog class="sheet" id="ev-dialog">

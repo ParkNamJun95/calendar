@@ -31,7 +31,7 @@
   ];
 
   function blank() {
-    return { categories: clone(DEFAULT_CATS), events: [], fixed: [], hidden: [], view: 'month' };
+    return { categories: clone(DEFAULT_CATS), events: [], fixed: [], notes: [], hidden: [], view: 'month', page: 'calendar' };
   }
   function normalize(s) {
     const b = blank();
@@ -42,6 +42,8 @@
       fixed: Array.isArray(s.fixed) ? s.fixed : [],
       hidden: Array.isArray(s.hidden) ? s.hidden : [],
       view: ['month', 'week', 'day'].includes(s.view) ? s.view : 'month',
+      notes: Array.isArray(s.notes) ? s.notes : [],
+      page: s.page === 'notes' ? 'notes' : 'calendar',
     };
   }
   function load() {
@@ -141,10 +143,12 @@
 
   function render() {
     renderHero();
+    view.classList.toggle('is-month', state.view === 'month');
     if (state.view === 'month') renderMonth();
     else renderTimeGrid(state.view === 'week' ? 7 : 1);
     renderAgenda();
     renderLegend();
+    renderSidebar();
   }
 
   function renderHero() {
@@ -168,6 +172,26 @@
     $('#title').textContent = title;
     $$('#views button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === state.view)));
     document.title = `${title} · 캘린더`;
+  }
+
+  function renderSidebar() {
+    const now = new Date();
+    $('#side-day').textContent = now.getDate();
+    $('#side-month').textContent = `${now.getFullYear()}년 ${now.getMonth() + 1}월`;
+    const hol = holiday(today());
+    $('#side-week').textContent = `${DOW[now.getDay()]}요일${hol ? ' · ' + hol : ''}`;
+    $$('[data-page]').forEach((b) => b.classList.toggle('active', b.dataset.page === state.page));
+    $('#note-count').textContent = state.notes.length || '';
+    $('#side-cats').innerHTML = state.categories.map((c) => {
+      const off = state.hidden.includes(c.id);
+      return `<button class="side-cat ${off ? 'off' : ''}" data-cat="${esc(c.id)}" style="--c:${esc(c.color)}" title="눌러서 보이기/숨기기">
+        <span class="side-check"></span><span class="side-cat-name">${esc(c.name)}</span></button>`;
+    }).join('');
+    const fx = [...state.fixed].sort((a, b) => a.start.localeCompare(b.start));
+    $('#side-fixed').innerHTML = fx.length
+      ? fx.map((f) => `<button class="side-fx ${f.active === false ? 'off' : ''}" data-fixed="${esc(f.id)}" style="--c:${esc(catOf(f.cat).color)}">
+          <span class="dot"></span><span class="side-fx-text"><span class="side-fx-name">${esc(f.title)}</span><span class="side-fx-meta">${esc(describeFixed(f).replace(/ · \d\d\.\d\d\.\d\d.*$/, ''))}</span></span></button>`).join('')
+      : '<button class="side-fx empty" data-action="fixed">+ 매주 반복 일정 추가</button>';
   }
 
   function renderLegend() {
@@ -817,7 +841,6 @@
   $('#prev').addEventListener('click', () => shift(-1));
   $('#next').addEventListener('click', () => shift(1));
   $('#today').addEventListener('click', goToday);
-  $('#brand').addEventListener('click', (e) => { e.preventDefault(); goToday(); setView('month'); });
   $('#views').addEventListener('click', (e) => {
     const b = e.target.closest('[data-view]');
     if (!b) return;
@@ -850,6 +873,9 @@
   menu.addEventListener('click', (e) => {
     const a = e.target.closest('[data-action]')?.dataset.action;
     menu.hidden = true;
+    runAction(a);
+  });
+  function runAction(a) {
     if (a === 'fixed') openFixed();
     if (a === 'cats') { renderCats(); catDialog.showModal(); }
     if (a === 'export') {
@@ -861,6 +887,157 @@
       toast('백업 파일을 내려받았어요');
     }
     if (a === 'import') $('#import-file').click();
+  }
+
+  /* ========== 사이드바 · 페이지 전환 ========== */
+  $('#sidebar').addEventListener('click', (e) => {
+    const act = e.target.closest('[data-action]');
+    if (act) { runAction(act.dataset.action); return; }
+    const cat = e.target.closest('[data-cat]');
+    if (cat) {
+      const id = cat.dataset.cat;
+      state.hidden = state.hidden.includes(id) ? state.hidden.filter((h) => h !== id) : [...state.hidden, id];
+      save(); render(); return;
+    }
+    const fx = e.target.closest('[data-fixed]');
+    if (fx) { openFixed(fx.dataset.fixed); return; }
+    if (e.target.closest('#side-today')) { setPage('calendar'); goToday(); }
+  });
+  $$('[data-page]').forEach((b) => b.addEventListener('click', () => setPage(b.dataset.page)));
+
+  function setPage(p) {
+    if (state.page === 'notes' && p !== 'notes') cleanupEmptyNotes();
+    state.page = p;
+    save();
+    $('#page-calendar').hidden = p !== 'calendar';
+    $('#page-notes').hidden = p !== 'notes';
+    $('#cal-actions').hidden = p !== 'calendar';
+    $('#note-actions').hidden = p !== 'notes';
+    document.title = p === 'notes' ? '메모' : `${$('#title').textContent} · 캘린더`;
+    if (p === 'notes') {
+      if (!isMobile() && !state.notes.some((n) => n.id === currentNote)) currentNote = sortedNotes()[0]?.id || null;
+      renderNotes(true);
+    } else {
+      document.body.classList.remove('note-open');
+      render();
+    }
+    renderSidebar();
+    window.scrollTo(0, 0);
+  }
+
+  /* ========== 메모 ========== */
+  let currentNote = null;
+  let noteTimer;
+  const sortedNotes = () => [...state.notes].sort((a, b) => b.updated - a.updated);
+  const noteById = (id) => state.notes.find((n) => n.id === id);
+  function noteTitle(n) {
+    return n.title.trim() || n.body.trim().split('\n')[0].slice(0, 60) || '새 메모';
+  }
+  function notePreview(n) {
+    const lines = n.body.split('\n').map((x) => x.trim()).filter(Boolean);
+    return (n.title.trim() ? lines[0] : lines[1]) || '추가 내용 없음';
+  }
+  function noteDate(ts) {
+    const d = new Date(ts);
+    if (fmt(d) === today()) return `${d.getHours() < 12 ? '오전' : '오후'} ${(d.getHours() % 12) || 12}:${pad(d.getMinutes())}`;
+    if (fmt(d) === fmt(addDays(new Date(), -1))) return '어제';
+    if (d.getFullYear() === new Date().getFullYear()) return `${d.getMonth() + 1}월 ${d.getDate()}일`;
+    return `${String(d.getFullYear()).slice(2)}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`;
+  }
+  function cleanupEmptyNotes(keep) {
+    const before = state.notes.length;
+    state.notes = state.notes.filter((n) => n.id === keep || n.title.trim() || n.body.trim());
+    if (state.notes.length !== before) { save(); if (!noteById(currentNote)) currentNote = null; }
+  }
+  function renderNoteList() {
+    const list = sortedNotes();
+    $('#note-total').textContent = list.length ? `${list.length}개` : '';
+    $('#note-list').innerHTML = list.length
+      ? list.map((n) => `<li class="note-item ${n.id === currentNote ? 'active' : ''}" data-note="${esc(n.id)}">
+          <div class="ni-title">${esc(noteTitle(n))}</div>
+          <div class="ni-meta"><span class="ni-date">${noteDate(n.updated)}</span><span class="ni-preview">${esc(notePreview(n))}</span></div>
+        </li>`).join('')
+      : '<li class="note-none">아직 메모가 없어요.<br>오른쪽 위 <b>새 메모</b>로 시작해 보세요.</li>';
+    $('#note-count').textContent = state.notes.length || '';
+  }
+  function renderNotes(fillEditor) {
+    renderNoteList();
+    const n = noteById(currentNote);
+    $('#note-empty').hidden = !!n;
+    $$('#note-title, #note-body, .note-toolbar').forEach((el) => (el.hidden = !n));
+    if (n && fillEditor) {
+      $('#note-title').value = n.title;
+      $('#note-body').value = n.body;
+      $('#note-saved').textContent = `${noteDate(n.updated)} 수정`;
+    }
+    document.body.classList.toggle('note-open', !!n && isMobile() && state.page === 'notes' && noteOpenMobile);
+  }
+  let noteOpenMobile = false;
+  function openNote(id) {
+    cleanupEmptyNotes(id);
+    currentNote = id;
+    noteOpenMobile = true;
+    renderNotes(true);
+  }
+  function newNote() {
+    if (state.page !== 'notes') setPage('notes');
+    cleanupEmptyNotes();
+    const n = { id: uid(), title: '', body: '', created: Date.now(), updated: Date.now() };
+    state.notes.push(n);
+    save();
+    openNote(n.id);
+    $('#note-title').focus();
+  }
+  function onNoteInput() {
+    const n = noteById(currentNote);
+    if (!n) return;
+    n.title = $('#note-title').value;
+    n.body = $('#note-body').value;
+    n.updated = Date.now();
+    $('#note-saved').textContent = '입력 중…';
+    clearTimeout(noteTimer);
+    noteDirty = true;
+    noteTimer = setTimeout(() => { save(); noteDirty = false; $('#note-saved').textContent = '저장됨'; }, 400);
+    renderNoteList();
+  }
+  $('#note-title').addEventListener('input', onNoteInput);
+  $('#note-body').addEventListener('input', onNoteInput);
+  $('#note-title').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); const b = $('#note-body'); b.focus(); b.setSelectionRange(0, 0); }
+  });
+  $('#note-list').addEventListener('click', (e) => {
+    const li = e.target.closest('[data-note]');
+    if (li) openNote(li.dataset.note);
+  });
+  $('#note-back').addEventListener('click', () => {
+    noteOpenMobile = false;
+    cleanupEmptyNotes();
+    currentNote = isMobile() ? null : currentNote;
+    renderNotes(false);
+  });
+  $('#note-delete').addEventListener('click', () => {
+    const n = noteById(currentNote);
+    if (!n) return;
+    const backup = clone(state.notes);
+    const list = sortedNotes();
+    const idx = list.findIndex((x) => x.id === n.id);
+    state.notes = state.notes.filter((x) => x.id !== n.id);
+    currentNote = isMobile() ? null : (list[idx + 1] || list[idx - 1])?.id || null;
+    noteOpenMobile = false;
+    save(); renderNotes(true);
+    toast('메모를 삭제했어요', () => { state.notes = backup; currentNote = n.id; save(); renderNotes(true); });
+  });
+  $('#btn-new-note').addEventListener('click', newNote);
+  $('#note-empty-new').addEventListener('click', newNote);
+  let noteDirty = false;
+  window.addEventListener('beforeunload', () => { if (noteDirty) { clearTimeout(noteTimer); save(); } });
+  // 다른 탭에서 바뀌면 이 탭에도 반영
+  window.addEventListener('storage', (e) => {
+    if (e.key !== STORE) return;
+    const editingNote = document.activeElement?.closest?.('.note-editor');
+    state = load();
+    if (state.page === 'notes') renderNotes(!editingNote); else render();
+    renderSidebar();
   });
   $('#import-file').addEventListener('change', async (e) => {
     const file = e.target.files[0];
@@ -870,9 +1047,10 @@
       const data = JSON.parse(await file.text());
       if (!Array.isArray(data.events)) throw new Error('형식 오류');
       const n = data.events.length + (data.fixed?.length || 0);
-      if (!confirm(`백업의 일정 ${n}개로 현재 데이터를 바꿀까요?\n지금 있는 일정은 사라져요.`)) return;
+      if (!confirm(`백업의 일정 ${n}개, 메모 ${data.notes?.length || 0}개로 현재 데이터를 바꿀까요?\n지금 있는 데이터는 사라져요.`)) return;
       state = normalize(data);
-      save(); render();
+      currentNote = null;
+      save(); setPage(state.page);
       toast('백업을 불러왔어요');
     } catch { toast('백업 파일을 읽지 못했어요'); }
   });
@@ -888,17 +1066,22 @@
     hits = [
       ...state.events.filter(match).map((ev) => ({ kind: 'event', ref: ev, date: nextOccurrence(ev), sub: isRecurring(ev) ? describeRepeat(ev) : ev.date.replace(/-/g, '.') + ' ' + timeLabel(ev) })),
       ...state.fixed.filter(match).map((f) => ({ kind: 'fixed', ref: f, date: null, sub: '고정 · ' + describeFixed(f) })),
-    ].sort((a, b) => (a.date || '9').localeCompare(b.date || '9')).slice(0, 30);
+    ].sort((a, b) => (a.date || '9').localeCompare(b.date || '9'));
+    const notes = state.notes.filter((n) => (n.title + '\n' + n.body).toLowerCase().includes(q))
+      .map((n) => ({ kind: 'note', ref: { ...n, title: noteTitle(n) }, sub: '메모 · ' + noteDate(n.updated) }));
+    hits = (state.page === 'notes' ? [...notes, ...hits] : [...hits, ...notes]).slice(0, 30);
     hitIdx = -1;
     results.innerHTML = hits.length
-      ? hits.map((h, i) => `<button class="sr-item" data-i="${i}" style="--c:${esc(catOf(h.ref.cat).color)}"><span class="dot"></span><span><div class="sr-title">${esc(h.ref.title)}</div><div class="sr-sub">${esc(h.sub)}</div></span></button>`).join('')
+      ? hits.map((h, i) => `<button class="sr-item" data-i="${i}" style="--c:${h.kind === 'note' ? 'var(--text-3)' : esc(catOf(h.ref.cat).color)}"><span class="dot ${h.kind === 'note' ? 'note-dot' : ''}"></span><span><div class="sr-title">${esc(h.ref.title)}</div><div class="sr-sub">${esc(h.sub)}</div></span></button>`).join('')
       : '<div class="sr-empty">검색 결과가 없어요</div>';
     results.hidden = false;
   }
   function pickHit(h) {
     results.hidden = true;
     search.blur();
+    if (h.kind === 'note') { if (state.page !== 'notes') setPage('notes'); return openNote(h.ref.id); }
     if (h.kind === 'fixed') return openFixed(h.ref.id);
+    if (state.page !== 'calendar') setPage('calendar');
     cursor = parse(h.date);
     setView('day');
   }
@@ -931,13 +1114,14 @@
     }
     if (document.querySelector('dialog[open]') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
     const k = e.key.toLowerCase();
+    if (state.page === 'notes' && !['n', '/'].includes(k)) return;
     if (e.key === 'ArrowLeft') shift(-1);
     else if (e.key === 'ArrowRight') shift(1);
     else if (k === 't') goToday();
     else if (k === 'm') setView('month');
     else if (k === 'w') setView('week');
     else if (k === 'd') setView('day');
-    else if (k === 'n') { e.preventDefault(); openEditor(null, { date: defaultNewDate() }); }
+    else if (k === 'n') { e.preventDefault(); if (state.page === 'notes') newNote(); else openEditor(null, { date: defaultNewDate() }); }
     else if (k === 'f') { e.preventDefault(); openFixed(); }
     else if (k === '/') { e.preventDefault(); search.focus(); }
   });
@@ -955,7 +1139,7 @@
   }
 
   /* ========== 시작 ========== */
-  mq.addEventListener('change', () => render());
+  mq.addEventListener('change', () => (state.page === 'notes' ? renderNotes(false) : render()));
   // 현재 시각 표시선과 날짜 변경 갱신
   let lastDay = today();
   setInterval(() => {
@@ -964,5 +1148,5 @@
     if (line) line.style.top = `${(toMin(new Date().toTimeString().slice(0, 5)) / 60) * H}px`;
   }, 60000);
 
-  render();
+  setPage(state.page);
 })();
