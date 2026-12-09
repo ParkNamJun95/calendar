@@ -25,7 +25,7 @@
   <meta name="format-detection" content="telephone=no">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="styles.css?v=11">
+  <link rel="stylesheet" href="styles.css?v=12">
 </head>
 <body>
 <div class="app">
@@ -36,6 +36,15 @@
       <div class="side-month" id="side-month"></div>
       <div class="side-week" id="side-week"></div>
     </div>
+
+    <section class="mini-cal" id="mini-cal" aria-label="미니 달력">
+      <div class="mini-head">
+        <span class="mini-title" id="mini-title"></span>
+        <button class="mini-nav" id="mini-prev" aria-label="이전 달"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+        <button class="mini-nav" id="mini-next" aria-label="다음 달"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+      </div>
+      <div class="mini-grid" id="mini-grid"></div>
+    </section>
 
     <nav class="side-nav" aria-label="메뉴">
       <button class="side-link" data-page="calendar">
@@ -58,16 +67,6 @@
       <div class="side-fixed" id="side-fixed"></div>
     </div>
 
-    <div class="side-bottom">
-      <button class="side-link small" data-action="export">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
-        백업 내보내기
-      </button>
-      <button class="side-link small" data-action="import">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 21h14"/></svg>
-        백업 가져오기
-      </button>
-    </div>
   </aside>
 
   <div class="workspace">
@@ -271,7 +270,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="holidays.js?v=11"></script>
-  <script src="app.js?v=11"></script>
+  <script src="holidays.js?v=12"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>

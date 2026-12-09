@@ -1061,3 +1061,38 @@ button:disabled:hover { background: transparent; box-shadow: none; }
   .chip .ttl { font-size: 10px; line-height: 1.25; }
 }
 @media (max-width: 640px) { .chip .ttl .pin { display: none; } }
+
+/* ===== 사이드바 미니 달력 ===== */
+.mini-cal { padding: 2px 2px 0; }
+.mini-head { display: flex; align-items: center; gap: 2px; padding: 0 2px 8px 6px; }
+.mini-title { flex: 1; font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }
+.mini-nav { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: var(--text-2); transition: background .2s, transform .16s; }
+.mini-nav svg { width: 16px; height: 16px; stroke-width: 2.4; }
+.mini-nav:hover { background: var(--glass); color: var(--text); }
+.mini-nav:active { transform: scale(0.9); }
+.mini-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; }
+.mini-dow { text-align: center; font-size: 11px; font-weight: 500; color: var(--text-2); padding: 2px 0 6px; cursor: default; }
+.mini-day {
+  position: relative; justify-self: center; width: 28px; height: 28px; border-radius: 50%;
+  font-size: 12.5px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums;
+  transition: background .15s, transform .16s;
+}
+.mini-day:hover { background: var(--fill); }
+.mini-day:active { transform: scale(0.9); }
+.mini-day.other { color: var(--text-3); font-weight: 500; }
+.mini-day.today { background: color-mix(in srgb, var(--blue) 32%, transparent); color: color-mix(in srgb, var(--blue) 70%, var(--text)); }
+:root[data-theme="dark"] .mini-day.today { background: #a8c7fa; color: #062e6f; }
+.mini-day.active { box-shadow: inset 0 0 0 1.5px var(--blue); }
+.mini-day.has::after {
+  content: ""; position: absolute; left: 50%; bottom: 2px; width: 3px; height: 3px; border-radius: 50%;
+  background: currentColor; opacity: 0.5; transform: translateX(-50%);
+}
+.mini-day.today.has::after { opacity: 0.7; }
+@media (min-width: 641px) {
+  .sidebar { gap: 22px; }
+  .side-day { font-size: 72px; }
+  .side-month { font-size: 20px; margin-top: 6px; }
+}
+@media (min-width: 641px) and (max-width: 1000px) {
+  .mini-day { width: 24px; height: 24px; font-size: 11.5px; }
+}

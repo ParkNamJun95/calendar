@@ -171,7 +171,39 @@
     document.title = `${title} · 캘린더`;
   }
 
+  /* 사이드바 미니 달력 */
+  let miniMonth = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
+  let miniFollow = true; // 큰 달력을 넘기면 미니 달력도 따라감
+  function renderMini() {
+    const y = miniMonth.getFullYear(), mo = miniMonth.getMonth();
+    $('#mini-title').textContent = `${y}년 ${mo + 1}월`;
+    const start = startOfWeek(miniMonth);
+    const t = today();
+    const active = state.view === 'month' ? selected : fmt(cursor);
+    let html = DOW.map((d) => `<span class="mini-dow">${d}</span>`).join('');
+    for (let i = 0; i < 42; i++) {
+      const d = addDays(start, i), ds = fmt(d);
+      const has = itemsOn(ds).length > 0;
+      const cls = ['mini-day', d.getMonth() !== mo && 'other', ds === t && 'today', ds === active && ds !== t && 'active', has && 'has'].filter(Boolean).join(' ');
+      html += `<button class="${cls}" data-mini="${ds}" aria-label="${d.getMonth() + 1}월 ${d.getDate()}일">${d.getDate()}</button>`;
+    }
+    $('#mini-grid').innerHTML = html;
+  }
+  $('#mini-prev').addEventListener('click', () => { miniFollow = false; miniMonth = new Date(miniMonth.getFullYear(), miniMonth.getMonth() - 1, 1); renderMini(); });
+  $('#mini-next').addEventListener('click', () => { miniFollow = false; miniMonth = new Date(miniMonth.getFullYear(), miniMonth.getMonth() + 1, 1); renderMini(); });
+  $('#mini-grid').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mini]');
+    if (!b) return;
+    const d = parse(b.dataset.mini);
+    selected = b.dataset.mini;
+    cursor = state.view === 'month' ? new Date(d.getFullYear(), d.getMonth(), 1) : d;
+    miniFollow = true;
+    if (state.page !== 'calendar') setPage('calendar'); else render();
+  });
+
   function renderSidebar() {
+    if (miniFollow) miniMonth = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
+    renderMini();
     const now = new Date();
     $('#side-day').textContent = now.getDate();
     $('#side-month').textContent = `${now.getFullYear()}년 ${now.getMonth() + 1}월`;
@@ -842,13 +874,15 @@
   /* ========== 탐색 ========== */
   function setView(v) { state.view = v; save(); render(); }
   function shift(dir) {
+    miniFollow = true;
     if (state.view === 'month') {
       cursor = new Date(cursor.getFullYear(), cursor.getMonth() + dir, 1);
       selected = fmt(cursor).slice(0, 7) === today().slice(0, 7) ? today() : fmt(cursor);
     } else cursor = addDays(cursor, dir * (state.view === 'week' ? 7 : 1));
     render();
   }
-  function goToday() { cursor = parse(today()); selected = today(); render(); }
+  function goToday() {
+    miniFollow = true; cursor = parse(today()); selected = today(); render(); }
   $('#prev').addEventListener('click', () => shift(-1));
   $('#next').addEventListener('click', () => shift(1));
   $('#today').addEventListener('click', goToday);
