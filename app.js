@@ -1624,7 +1624,6 @@
       $('#sync-status').textContent = Sync.lastErr ? `연동됨 · ${Sync.lastErr} (다시 시도 중)` : Sync.lastOk ? `연동됨 · 마지막 동기화 ${agoText(Sync.lastOk)}` : '연동됨 · 동기화 중…';
       $('#sync-status').classList.toggle('warn', !!Sync.lastErr);
     }
-    $('#sync-share').hidden = !navigator.share;
   }
   function openSync() { renderSyncStatus(); syncDialog.showModal(); }
   $('#sync-start').addEventListener('click', async () => {
@@ -1633,10 +1632,6 @@
     $('#sync-start').disabled = false;
     renderSyncStatus();
     if (Sync.lastErr) toast('연동 서버에 연결하지 못했어요');
-  });
-  $('#sync-share').addEventListener('click', async () => {
-    try { await navigator.share({ title: 'Calendar 기기 연동', text: '다른 기기에서 이 링크를 열면 캘린더가 연동돼요.', url: Sync.linkUrl() }); }
-    catch (e) { if (e && e.name !== 'AbortError') toast('공유하지 못했어요. 링크 복사를 이용해 주세요'); }
   });
   $('#sync-copy').addEventListener('click', async () => {
     const v = Sync.linkUrl();
