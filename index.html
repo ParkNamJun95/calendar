@@ -25,7 +25,7 @@
   <meta name="format-detection" content="telephone=no">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="styles.css?v=24">
+  <link rel="stylesheet" href="styles.css?v=25">
 </head>
 <body>
 <div class="app">
@@ -34,27 +34,9 @@
     <div class="side-today" id="side-today" title="오늘로 이동">
       <div class="side-day-row">
         <div class="side-day" id="side-day"></div>
-        <!-- 빼꼼 쳐다보는 강아지 (사용자 캐릭터) -->
+        <!-- 빼꼼 쳐다보는 강아지 (사용자 캐릭터 원본 그림) -->
         <div class="peek" aria-hidden="true">
-          <svg class="piggy pup" viewBox="0 0 92 74">
-            <g class="piggy-head">
-              <path class="d-head" d="M21 24 C21 11 31 8 46 8 C61 8 71 11 71 24 L70.4 49 C69.8 64 59.5 71 46 71 C32.5 71 22.2 64 21.6 49 Z"/>
-              <g class="d-ear-l"><path class="d-ear" transform="rotate(16 30 17)" d="M33.5 14.5 C27 9.5 12 9 6.5 14.5 C2.5 18.6 5 26 9.6 26.5 C14 27 18 22.4 23 21.5 C28 20.6 33 20.5 33.5 14.5 Z"/></g>
-              <g class="d-ear-r"><path class="d-ear" transform="rotate(-16 62 17)" d="M58.5 14.5 C65 9.5 80 9 85.5 14.5 C89.5 18.6 87 26 82.4 26.5 C78 27 74 22.4 69 21.5 C64 20.6 59 20.5 58.5 14.5 Z"/></g>
-              <ellipse class="d-cheek" cx="30" cy="47" rx="5" ry="3"/>
-              <ellipse class="d-cheek" cx="62" cy="47" rx="5" ry="3"/>
-              <g class="p-eyes">
-                <ellipse class="d-eye" cx="34.5" cy="37" rx="2.7" ry="3.2"/>
-                <ellipse class="d-eye" cx="57.5" cy="37" rx="2.7" ry="3.2"/>
-                <circle class="d-shine" cx="33.7" cy="35.9" r="0.85"/>
-                <circle class="d-shine" cx="56.7" cy="35.9" r="0.85"/>
-              </g>
-              <path class="d-nose" d="M43.4 47.2 Q46 46.2 48.6 47.2 Q47.8 50.3 46 50.4 Q44.2 50.3 43.4 47.2 Z"/>
-              <path class="d-mouth" d="M41.2 52.4 Q43.6 55.6 46 52.6 Q48.4 55.6 50.8 52.4"/>
-            </g>
-            <ellipse class="d-paw" cx="30" cy="70.5" rx="7.5" ry="5.5"/>
-            <ellipse class="d-paw" cx="62" cy="70.5" rx="7.5" ry="5.5"/>
-          </svg>
+          <img class="piggy pup-img" src="pup-peek.png?v=25" alt="" draggable="false">
         </div>
       </div>
       <div class="side-month" id="side-month"></div>
@@ -356,7 +338,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="holidays.js?v=24"></script>
-  <script src="app.js?v=24"></script>
+  <script src="holidays.js?v=25"></script>
+  <script src="app.js?v=25"></script>
 </body>
 </html>
