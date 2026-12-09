@@ -1646,3 +1646,8 @@ body:has(.site-dragging) { cursor: grabbing; user-select: none; -webkit-user-sel
   .is-month .num.first { font-size: 12px; font-weight: 600; padding: 0; min-width: 22px; }
   .is-month .cell.today .num.first { width: 22px; padding: 0; border-radius: 50%; }
 }
+/* 1일도 숫자만 (PC·모바일 공통) */
+.num .n-full { display: none !important; }
+.num .n-short { display: inline !important; }
+.is-month .num.first { font-weight: 600; padding: 0 4px; }
+.is-month .cell.today .num.first { width: 26px; padding: 0; border-radius: 50%; }
