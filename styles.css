@@ -1416,3 +1416,12 @@ body:has(.site-dragging) { cursor: grabbing; user-select: none; -webkit-user-sel
 @keyframes bubble-pop { 0% { opacity: 0; transform: scale(.4) rotate(-10deg); } 12%, 80% { opacity: 1; transform: rotate(-8deg); } 100% { opacity: 0; transform: translateY(-4px) rotate(-8deg); } }
 .fx-bubble { right: auto; left: 146px; top: 6px; }
 @media (min-width: 641px) and (max-width: 1000px) { .fx-bubble { left: 118px; } }
+/* 화이팅 글자·하트를 캐릭터 쪽으로 */
+.fx-bubble { left: 130px; top: 8px; }
+.fx-heart { right: auto; left: 128px; top: 12px; }
+.act-heart .fx-heart.h2 { right: auto; left: 140px; }
+.act-heart .fx-heart.h3 { right: auto; left: 118px; }
+@media (min-width: 641px) and (max-width: 1000px) {
+  .fx-bubble { left: 104px; } .fx-heart { left: 104px; }
+  .act-heart .fx-heart.h2 { left: 114px; } .act-heart .fx-heart.h3 { left: 96px; }
+}
