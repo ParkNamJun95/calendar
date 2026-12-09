@@ -153,22 +153,19 @@
 
   function renderHero() {
     const y = cursor.getFullYear(), m = cursor.getMonth() + 1;
-    let eyebrow = '', title = '';
+    const thisYear = new Date().getFullYear();
+    const yr = (yy) => (yy === thisYear ? '' : `${yy}년 `);
+    let title = '';
     if (state.view === 'month') {
-      eyebrow = `${y}년`;
-      title = `${m}월`;
+      title = `${y}년 ${m}월`;
     } else if (state.view === 'week') {
       const s = startOfWeek(cursor), e = addDays(s, 6);
-      eyebrow = s.getFullYear() === e.getFullYear() ? `${s.getFullYear()}년` : `${s.getFullYear()}–${e.getFullYear()}년`;
       title = s.getMonth() === e.getMonth()
-        ? `${s.getMonth() + 1}월 ${s.getDate()}일 – ${e.getDate()}일`
-        : `${s.getMonth() + 1}월 ${s.getDate()}일 – ${e.getMonth() + 1}월 ${e.getDate()}일`;
+        ? `${yr(s.getFullYear())}${s.getMonth() + 1}월 ${s.getDate()}일 – ${e.getDate()}일`
+        : `${yr(s.getFullYear())}${s.getMonth() + 1}월 ${s.getDate()}일 – ${e.getMonth() + 1}월 ${e.getDate()}일`;
     } else {
-      const ds = fmt(cursor), hol = holiday(ds);
-      eyebrow = `${y}년 · ${DOW[cursor.getDay()]}요일${hol ? ' · ' + hol : ''}`;
-      title = `${m}월 ${cursor.getDate()}일`;
+      title = `${yr(y)}${m}월 ${cursor.getDate()}일 ${DOW[cursor.getDay()]}요일`;
     }
-    $('#eyebrow').textContent = eyebrow;
     $('#title').textContent = title;
     $$('#views button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === state.view)));
     document.title = `${title} · 캘린더`;
@@ -259,7 +256,7 @@
         isMobile() && ds === selected && 'selected',
       ].filter(Boolean).join(' ');
       html += `<div class="${cls}" data-date="${ds}">
-        <div class="cell-head"><span class="num">${d.getDate()}</span>${hol ? `<span class="hol" title="${esc(hol)}">${esc(hol)}</span>` : ''}</div>
+        <div class="cell-head"><span class="num">${d.getDate()}</span>${hol ? `<span class="hol">${esc(hol)}</span>` : ''}</div>
         <div class="chips">${shown.map(chipHTML).join('')}${items.length > shown.length ? `<button class="more" data-more="${ds}">+${items.length - shown.length}개 더</button>` : ''}</div>
       </div>`;
     }
@@ -297,7 +294,7 @@
     const head = days.map((d) => {
       const ds = fmt(d), hol = holiday(ds);
       const cls = ['tg-day', ds === t && 'today', d.getDay() === 0 && 'sun', d.getDay() === 6 && 'sat', hol && 'holiday'].filter(Boolean).join(' ');
-      return `<div class="${cls}" data-goto="${ds}" title="${n === 7 ? '이 날 보기' : ''}"><span class="dname">${DOW[d.getDay()]}</span><span class="dnum">${d.getDate()}</span>${hol ? `<span class="hol">${esc(hol)}</span>` : ''}</div>`;
+      return `<div class="${cls}${n === 7 ? ' clickable' : ''}" ${n === 7 ? `data-goto="${ds}" title="이 날 보기"` : ''}><span class="dname">${DOW[d.getDay()]}</span><span class="dnum">${d.getDate()}</span>${hol ? `<span class="hol">${esc(hol)}</span>` : ''}</div>`;
     }).join('');
 
     const allday = days.map((d) => {
@@ -827,6 +824,20 @@
   });
   view.addEventListener('touchcancel', () => { endTouchDrag(); touch = null; });
   view.addEventListener('contextmenu', (e) => { if (e.target.closest('[draggable="true"]') && isMobile()) e.preventDefault(); });
+
+  /* ========== 날짜 선택 (제목 박스) ========== */
+  const dateJump = $('#date-jump');
+  $('#date-pill').addEventListener('click', () => {
+    dateJump.value = state.view === 'month' && selected.slice(0, 7) === fmt(cursor).slice(0, 7) ? selected : fmt(cursor);
+    try { dateJump.showPicker(); } catch { dateJump.focus(); dateJump.click(); }
+  });
+  dateJump.addEventListener('change', () => {
+    if (!dateJump.value) return;
+    const d = parse(dateJump.value);
+    selected = dateJump.value;
+    cursor = state.view === 'month' ? new Date(d.getFullYear(), d.getMonth(), 1) : d;
+    render();
+  });
 
   /* ========== 탐색 ========== */
   function setView(v) { state.view = v; save(); render(); }

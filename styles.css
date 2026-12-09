@@ -968,3 +968,45 @@ html.theme-anim, html.theme-anim * { transition: background-color .35s, color .3
   .nav-actions { margin-left: 0; }
 }
 .nav-inner { gap: 10px; }
+
+/* ===== 제목: 가로형 둥근 박스 (누르면 날짜 선택) ===== */
+.date-pill-wrap { position: relative; display: inline-flex; }
+.date-pill {
+  display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 18px 0 24px;
+  border-radius: 980px; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; color: var(--text);
+  background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  box-shadow: var(--glass-hi), 0 0 0 0.5px var(--glass-edge), var(--glass-shadow);
+  transition: transform .16s cubic-bezier(.3, .7, .4, 1.4), background .2s;
+  white-space: nowrap;
+}
+.date-pill:hover { background: var(--glass-strong); }
+.date-pill:active { transform: scale(0.97); }
+.date-pill svg { width: 18px; height: 18px; color: var(--text-2); stroke-width: 2.4; }
+.date-jump { position: absolute; left: 0; bottom: 0; width: 100%; height: 0; opacity: 0; pointer-events: none; border: 0; padding: 0; }
+@media (min-width: 641px) {
+  .hero { align-items: center; }
+}
+@media (max-width: 640px) {
+  .date-pill { height: 46px; font-size: 20px; padding: 0 14px 0 20px; }
+  .hero { padding-top: 20px; }
+}
+
+/* ===== 오늘 표시: 버튼처럼 보이지 않게 평평하게 ===== */
+.cell.today .num, .tg-day.today .dnum {
+  background: var(--red) !important; box-shadow: none !important; color: #fff;
+}
+.is-month .cell.today,
+:root[data-theme="dark"] .is-month .cell.today {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 0.5px var(--glass-edge), 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+:root[data-theme="dark"] .is-month .cell.today { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 0.5px rgba(255, 255, 255, 0.06); }
+
+/* ===== 누를 수 없는 요소엔 손가락 커서·강조 없음 ===== */
+.tg-day { cursor: default; }
+.tg-day:hover .dnum { background: transparent; }
+.tg-day.clickable { cursor: pointer; }
+.tg-day.clickable:hover .dnum { background: var(--fill); }
+.tg-day.today:hover .dnum { background: var(--red) !important; }
+button:disabled { cursor: default; opacity: 0.4; }
+button:disabled:hover { background: transparent; box-shadow: none; }
+.side-label, .side-week, .side-month, .note-saved, .ag-sub, .hol, .dow, .gutter, .note-total { cursor: default; }
