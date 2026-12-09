@@ -1202,3 +1202,53 @@ dialog.sheet-small { width: min(420px, calc(100vw - 32px)); }
 .sites-pop-head { padding: 0 6px 12px 8px; border-bottom: 1px solid var(--line-soft); margin-bottom: 8px; }
 .sites-pop-title { font-size: 18px; }
 .sites-pop.open { clip-path: inset(-60px -60px -60px -60px round 22px); }
+
+/* ===== 큰 날짜 옆에서 빼꼼 쳐다보는 아기돼지 ===== */
+.side-day-row { display: flex; align-items: flex-end; gap: 4px; }
+.peek {
+  width: 64px; height: 56px; overflow: hidden; flex: none; margin-bottom: 6px;
+  border-bottom: 2px solid color-mix(in srgb, var(--text) 12%, transparent); border-radius: 0 0 2px 2px;
+}
+.piggy { width: 64px; height: 55px; display: block; transform: translateY(100%); animation: piggy-peek 1s cubic-bezier(.2, .9, .3, 1.25) .5s forwards; }
+.piggy-head { transform-origin: 43px 60px; animation: piggy-tilt 6s ease-in-out 1.6s infinite; }
+.p-eyes { transform-origin: 40px 37px; animation: piggy-blink 4.5s ease-in-out 2s infinite; }
+.p-ear { fill: #f6a9be; }
+.p-ear-in { fill: #ec8aa6; }
+.p-face { fill: #fbc4d2; }
+.p-cheek { fill: #f592ad; opacity: .55; }
+.p-eye { fill: #2b1d22; }
+.p-shine { fill: #fff; }
+.p-snout { fill: #f59bb4; }
+.p-nostril { fill: #c25d7b; }
+.p-paw { fill: #f8b5c7; }
+.p-toe { stroke: #d97b98; stroke-width: 1.3; stroke-linecap: round; fill: none; }
+@keyframes piggy-peek { to { transform: translateY(14%); } }
+@keyframes piggy-tilt { 0%, 70%, 100% { transform: rotate(0); } 78% { transform: rotate(-7deg); } 90% { transform: rotate(-4deg); } }
+@keyframes piggy-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.12); } }
+.side-today:hover .piggy { animation: none; transform: translateY(4%); transition: transform .25s cubic-bezier(.2, .9, .3, 1.3); }
+@media (min-width: 641px) and (max-width: 1000px) { .peek { width: 52px; height: 46px; } .piggy { width: 52px; height: 45px; } }
+@media (prefers-reduced-motion: reduce) { .piggy { transform: translateY(14%); } }
+
+/* 사이트 순서 바꾸기 */
+.site-handle {
+  width: 22px; height: 32px; display: grid; place-items: center; flex: none; margin: 0 -2px 0 -4px;
+  color: var(--text-3); cursor: grab; touch-action: none; border-radius: 6px;
+}
+.site-handle:hover { color: var(--text); background: var(--fill); }
+.site-handle svg { width: 16px; height: 16px; stroke-width: 2.2; }
+.site-item.site-dragging {
+  position: relative; z-index: 5; transform: translateY(var(--drag-y, 0)) scale(1.03); transition: none;
+  background: var(--glass-strong); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 0.5px var(--glass-edge), 0 12px 28px rgba(0, 0, 0, 0.16);
+}
+.site-item.site-dragging .site-handle { cursor: grabbing; }
+body:has(.site-dragging) { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+
+/* 아기돼지: 눈·발이 잘 보이도록 */
+.piggy .p-eyes, .piggy .piggy-head { transform-box: view-box; }
+.p-eyes { transform-origin: 40px 37px; }
+.piggy-head { transform-origin: 43px 64px; }
+@keyframes piggy-peek { to { transform: translateY(6%); } }
+.piggy * { stroke: none; }
+.piggy .p-face, .piggy .p-ear, .piggy .p-paw { stroke: #e58fa8; stroke-width: 1.4; }
+.piggy .p-snout { stroke: #e07f9c; stroke-width: 1.2; }
+.piggy .p-toe { stroke: #d97b98; stroke-width: 1.3; }

@@ -1242,7 +1242,8 @@
     const icon = `<span class="site-icon"><span class="site-letter">${letter}</span><img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.previousElementSibling.remove()" onerror="this.remove()"></span>`;
     const body = `${icon}<span class="site-text"><span class="site-name">${esc(st.name || host)}</span><span class="site-host">${esc(host)}</span></span>`;
     if (sitesEditing) {
-      return `<div class="site-item editing" data-site="${esc(st.id)}">${body}
+      return `<div class="site-item editing" data-site="${esc(st.id)}">
+        <span class="site-handle" data-site-handle aria-label="끌어서 순서 바꾸기" title="끌어서 순서 바꾸기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span>${body}
         <button class="site-remove" data-site-remove="${esc(st.id)}" aria-label="${esc(st.name)} 삭제"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`;
     }
     return `<a class="site-item" href="${esc(st.url)}" target="_blank" rel="noopener noreferrer" title="${esc(st.url)}">${body}
@@ -1282,6 +1283,54 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sitesPop.hidden && !siteDialog.open) toggleSites(false); });
   sitesPop.addEventListener('click', (e) => { if (e.target.closest('a.site-item')) setTimeout(() => toggleSites(false), 50); });
 
+  /* 편집 모드에서 ≡ 손잡이를 끌어 순서 바꾸기 (마우스·터치 공통) */
+  let siteDrag = null, siteDragJustEnded = false;
+  document.addEventListener('pointerdown', (e) => {
+    const h = e.target.closest('[data-site-handle]');
+    if (!h) return;
+    e.preventDefault();
+    const item = h.closest('.site-item');
+    const list = item.parentElement;
+    const r = item.getBoundingClientRect();
+    siteDrag = { item, list, offset: e.clientY - r.top, pointerId: e.pointerId };
+    item.classList.add('site-dragging');
+    item.style.setProperty('--drag-y', '0px');
+    siteDrag.startTop = r.top;
+    h.setPointerCapture?.(e.pointerId);
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (!siteDrag) return;
+    e.preventDefault();
+    const { item, list } = siteDrag;
+    const siblings = [...list.querySelectorAll('.site-item')].filter((x) => x !== item);
+    const y = e.clientY;
+    let before = null;
+    for (const sib of siblings) {
+      const rr = sib.getBoundingClientRect();
+      if (y < rr.top + rr.height / 2) { before = sib; break; }
+    }
+    if (before) { if (item.nextElementSibling !== before) list.insertBefore(item, before); }
+    else if (list.lastElementChild !== item) list.appendChild(item);
+    const now = item.getBoundingClientRect();
+    const cur = parseFloat(item.style.getPropertyValue('--drag-y')) || 0;
+    item.style.setProperty('--drag-y', `${y - siteDrag.offset - (now.top - cur)}px`);
+  });
+  const endSiteDrag = () => {
+    if (!siteDrag) return;
+    const { item, list } = siteDrag;
+    item.classList.remove('site-dragging');
+    item.style.removeProperty('--drag-y');
+    const order = [...list.querySelectorAll('.site-item')].map((x) => x.dataset.site);
+    const before = state.sites.map((x) => x.id).join();
+    state.sites.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+    siteDrag = null;
+    siteDragJustEnded = true;
+    setTimeout(() => (siteDragJustEnded = false), 50);
+    if (state.sites.map((x) => x.id).join() !== before) { save(); renderSites(); }
+  };
+  document.addEventListener('pointerup', endSiteDrag);
+  document.addEventListener('pointercancel', endSiteDrag);
+
   function openSiteDialog(id = null) {
     editingSite = id;
     const st = id ? state.sites.find((x) => x.id === id) : null;
@@ -1307,6 +1356,7 @@
       toast(`'${st.name}'을(를) 삭제했어요`, () => { state.sites = backup; save(); renderSites(); });
       return;
     }
+    if (e.target.closest('[data-site-handle]') || siteDragJustEnded) return;
     const ed = e.target.closest('.site-item.editing');
     if (ed) openSiteDialog(ed.dataset.site);
   });
