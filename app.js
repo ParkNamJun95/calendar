@@ -34,7 +34,7 @@
   ];
 
   function blank() {
-    return { categories: clone(DEFAULT_CATS), events: [], fixed: [], notes: [], sites: [], hidden: [], view: 'month', page: 'calendar' };
+    return { categories: clone(DEFAULT_CATS), events: [], fixed: [], notes: [], sites: [], hidden: [], view: 'month', page: 'calendar', _tomb: {} };
   }
   function normalize(s) {
     const b = blank();
@@ -48,17 +48,87 @@
       notes: Array.isArray(s.notes) ? s.notes : [],
       sites: Array.isArray(s.sites) ? s.sites : [],
       page: ['notes', 'sites'].includes(s.page) ? s.page : 'calendar',
+      _tomb: s._tomb && typeof s._tomb === 'object' ? s._tomb : {},
     };
   }
   function load() {
     try { return normalize(JSON.parse(localStorage.getItem(STORE))); } catch { return blank(); }
   }
-  function save() {
+  function writeLocal() {
     try { localStorage.setItem(STORE, JSON.stringify(state)); }
     catch { toast('브라우저 저장소에 저장하지 못했어요'); }
   }
+  function save() {
+    const changed = stampChanges();
+    writeLocal();
+    if (changed) Sync.schedulePush();
+  }
+
+  /* ---------- 기기 연동: 항목별 변경 시각(_u)과 삭제 기록(_tomb) ---------- */
+  const COLLS = ['events', 'fixed', 'notes', 'sites', 'categories'];
+  const ORDERED = ['sites', 'categories']; // 순서가 의미 있는 목록
+  let lastSnap = null;
+  const itemKey = (it) => { const { _u, ...rest } = it; return JSON.stringify(rest); };
+  function snapshot(st) {
+    const snap = {};
+    for (const c of COLLS) {
+      if (ORDERED.includes(c)) st[c].forEach((it, i) => { it._o = i; });
+      snap[c] = new Map(st[c].map((it) => [it.id, itemKey(it)]));
+    }
+    return snap;
+  }
+  function stampChanges() {
+    const now = Date.now();
+    let changed = false;
+    state._tomb = state._tomb || {};
+    for (const c of COLLS) {
+      if (ORDERED.includes(c)) state[c].forEach((it, i) => { it._o = i; });
+      const prev = lastSnap ? lastSnap[c] : new Map();
+      const seen = new Set();
+      for (const it of state[c]) {
+        seen.add(it.id);
+        if (prev.get(it.id) !== itemKey(it)) { it._u = now; changed = true; }
+      }
+      for (const id of prev.keys()) {
+        if (!seen.has(id)) { (state._tomb[c] = state._tomb[c] || {})[id] = now; changed = true; }
+      }
+    }
+    lastSnap = snapshot(state);
+    return changed;
+  }
+  function syncPayload(st) {
+    const out = { _tomb: st._tomb || {} };
+    for (const c of COLLS) out[c] = st[c];
+    return out;
+  }
+  function mergeData(a, b) {
+    if (!b) return syncPayload(a);
+    const tomb = {};
+    for (const c of COLLS) {
+      tomb[c] = { ...((a._tomb || {})[c] || {}) };
+      for (const [id, t] of Object.entries(((b._tomb || {})[c]) || {})) tomb[c][id] = Math.max(tomb[c][id] || 0, t);
+    }
+    const out = { _tomb: tomb };
+    for (const c of COLLS) {
+      const map = new Map();
+      for (const it of (a[c] || [])) map.set(it.id, it);
+      for (const it of (b[c] || [])) {
+        const cur = map.get(it.id);
+        if (!cur || (it._u || 0) > (cur._u || 0)) map.set(it.id, it);
+      }
+      let list = [...map.values()].filter((it) => !(tomb[c][it.id] >= (it._u || 0)));
+      if (ORDERED.includes(c)) list.sort((x, y) => (x._o ?? 0) - (y._o ?? 0));
+      out[c] = list;
+    }
+    if (!out.categories.length) out.categories = clone(DEFAULT_CATS);
+    // 오래된 삭제 기록 정리 (90일)
+    const cutoff = Date.now() - 90 * 864e5;
+    for (const c of COLLS) for (const [id, t] of Object.entries(tomb[c])) if (t < cutoff) delete tomb[c][id];
+    return out;
+  }
 
   let state = load();
+  lastSnap = snapshot(state);
   let cursor = parse(today());
   let scrollTop = null; // 시간표 스크롤 위치 유지
   let selected = today(); // 모바일 월간 보기에서 선택한 날짜
@@ -949,6 +1019,7 @@
     runAction(a);
   });
   function runAction(a) {
+    if (a === 'sync') openSync();
     if (a === 'fixed') openFixed();
     if (a === 'cats') { renderCats(); catDialog.showModal(); }
     if (a === 'export') {
@@ -1439,6 +1510,169 @@
     const line = $('.now-line', view);
     if (line) line.style.top = `${(toMin(new Date().toTimeString().slice(0, 5)) / 60) * H}px`;
   }, 60000);
+
+  /* ========== 기기 연동 (PC ↔ 휴대폰) ========== */
+  function applyRemote(merged) {
+    const before = JSON.stringify(syncPayload(state));
+    for (const c of COLLS) state[c] = merged[c];
+    state._tomb = merged._tomb;
+    lastSnap = snapshot(state);
+    writeLocal();
+    if (JSON.stringify(syncPayload(state)) === before) return;
+    if (!state.notes.some((n) => n.id === currentNote)) currentNote = null;
+    const editingNote = document.activeElement?.closest?.('.note-editor');
+    if (state.page === 'notes') renderNotes(!editingNote); else render();
+    renderSidebar();
+  }
+
+  const Sync = (() => {
+    const KEY = 'calendar.sync';
+    let cfg = {};
+    try { cfg = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+    let pushTimer = null, busy = false, again = false, lastOk = 0, lastErr = '';
+    const saveCfg = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch {} };
+    const url = () => `/api/sync/${cfg.code}`;
+    const linkUrl = () => `${location.origin}${location.pathname}#sync=${cfg.code}`;
+    const newCode = () => {
+      const a = new Uint8Array(12); crypto.getRandomValues(a);
+      return [...a].map((x) => 'abcdefghijkmnpqrstuvwxyz23456789'[x % 32]).join('');
+    };
+
+    async function pull() {
+      if (!cfg.code) return;
+      const r = await fetch(url(), { cache: 'no-store' });
+      if (!r.ok) throw new Error('pull ' + r.status);
+      const remote = await r.json();
+      const merged = mergeData(syncPayload(state), remote.data);
+      cfg.rev = remote.rev || 0; saveCfg();
+      applyRemote(merged);
+      if (!remote.data || JSON.stringify(merged) !== JSON.stringify(remote.data)) await push();
+    }
+    async function push() {
+      if (!cfg.code) return;
+      for (let i = 0; i < 3; i++) {
+        const r = await fetch(url(), {
+          method: 'PUT', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ baseRev: cfg.rev || 0, data: syncPayload(state) }),
+        });
+        if (r.status === 409) {
+          const cur = await r.json();
+          cfg.rev = cur.rev || 0; saveCfg();
+          applyRemote(mergeData(syncPayload(state), cur.data));
+          continue;
+        }
+        if (!r.ok) throw new Error('push ' + r.status);
+        cfg.rev = (await r.json()).rev; saveCfg();
+        return;
+      }
+    }
+    async function run(fn) {
+      if (!cfg.code) return;
+      if (busy) { again = true; return; }
+      busy = true;
+      try { await fn(); lastOk = Date.now(); lastErr = ''; }
+      catch (e) { lastErr = navigator.onLine === false ? '오프라인' : '연결 안 됨'; }
+      finally {
+        busy = false; renderSyncStatus();
+        if (again) { again = false; run(pull); }
+      }
+    }
+    function schedulePush() {
+      if (!cfg.code) return;
+      clearTimeout(pushTimer);
+      pushTimer = setTimeout(() => run(push), 1200);
+    }
+    async function start() {
+      cfg = { code: newCode(), rev: 0 }; saveCfg();
+      await run(push);
+      await run(pull);
+    }
+    async function join(code) {
+      cfg = { code, rev: 0 }; saveCfg();
+      await run(pull);
+    }
+    function stop() { cfg = {}; saveCfg(); renderSyncStatus(); }
+
+    // 주기적으로 / 화면에 돌아올 때 최신 내용 받기
+    setInterval(() => { if (!document.hidden) run(pull); }, 15000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) run(pull); });
+    window.addEventListener('online', () => run(pull));
+    window.addEventListener('pagehide', () => {
+      if (!cfg.code || !pushTimer) return;
+      try { fetch(url(), { method: 'PUT', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ baseRev: cfg.rev || 0, data: syncPayload(state) }) }); } catch {}
+    });
+
+    return {
+      get code() { return cfg.code; }, get lastOk() { return lastOk; }, get lastErr() { return lastErr; },
+      linkUrl, schedulePush, start, join, stop, pull: () => run(pull),
+    };
+  })();
+
+  /* 기기 연동 창 */
+  const syncDialog = $('#sync-dialog');
+  function agoText(t) {
+    if (!t) return '';
+    const s = Math.round((Date.now() - t) / 1000);
+    return s < 10 ? '방금' : s < 60 ? `${s}초 전` : `${Math.round(s / 60)}분 전`;
+  }
+  function renderSyncStatus() {
+    const on = !!Sync.code;
+    $('#sync-off').hidden = on;
+    $('#sync-on').hidden = !on;
+    if (on) {
+      $('#sync-link').value = Sync.linkUrl();
+      $('#sync-status').textContent = Sync.lastErr ? `연동됨 · ${Sync.lastErr} (다시 시도 중)` : Sync.lastOk ? `연동됨 · 마지막 동기화 ${agoText(Sync.lastOk)}` : '연동됨 · 동기화 중…';
+      $('#sync-status').classList.toggle('warn', !!Sync.lastErr);
+    }
+    $('#sync-share').hidden = !navigator.share;
+  }
+  function openSync() { renderSyncStatus(); syncDialog.showModal(); }
+  $('#sync-start').addEventListener('click', async () => {
+    $('#sync-start').disabled = true;
+    await Sync.start();
+    $('#sync-start').disabled = false;
+    renderSyncStatus();
+    if (Sync.lastErr) toast('연동 서버에 연결하지 못했어요');
+  });
+  $('#sync-share').addEventListener('click', async () => {
+    try { await navigator.share({ title: 'Calendar 기기 연동', text: '다른 기기에서 이 링크를 열면 캘린더가 연동돼요.', url: Sync.linkUrl() }); }
+    catch (e) { if (e && e.name !== 'AbortError') toast('공유하지 못했어요. 링크 복사를 이용해 주세요'); }
+  });
+  $('#sync-copy').addEventListener('click', async () => {
+    const v = Sync.linkUrl();
+    try { await navigator.clipboard.writeText(v); }
+    catch { const i = $('#sync-link'); i.select(); document.execCommand('copy'); }
+    toast('연동 링크를 복사했어요');
+  });
+  $('#sync-stop').addEventListener('click', () => {
+    if (!confirm('이 기기의 연동을 해제할까요?\n이 기기의 일정은 그대로 남고, 다른 기기와 더 이상 맞춰지지 않아요.')) return;
+    Sync.stop();
+    toast('이 기기의 연동을 해제했어요');
+  });
+  $('#sync-close').addEventListener('click', () => syncDialog.close());
+  syncDialog.addEventListener('click', (e) => { if (e.target === syncDialog) syncDialog.close(); });
+  setInterval(() => { if (syncDialog.open) renderSyncStatus(); }, 5000);
+
+  // 연동 링크(#sync=코드)로 들어온 경우 (새로 열었을 때, 이미 열린 화면에서 링크를 열었을 때 모두)
+  window.addEventListener('hashchange', () => handleSyncLink());
+  handleSyncLink();
+  function handleSyncLink() {
+    const m = location.hash.match(/sync=([a-z0-9]{12})/);
+    if (!m) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    const code = m[1];
+    if (Sync.code === code) { toast('이미 연동된 기기예요'); return; }
+    const msg = Sync.code
+      ? '다른 연동으로 바꿀까요?\n이 기기의 일정은 새 연동의 일정과 합쳐져요.'
+      : '이 기기를 연동할까요?\n이 기기에 있던 일정·메모도 함께 합쳐져요.';
+    setTimeout(async () => {
+      if (!confirm(msg)) return;
+      await Sync.join(code);
+      toast(Sync.lastErr ? '연동 서버에 연결하지 못했어요' : '연동됐어요! 이제 기기끼리 자동으로 맞춰져요');
+    }, 300);
+  }
+
+  if (Sync.code) Sync.pull();
 
   setPage(state.page);
 })();
