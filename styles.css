@@ -1540,3 +1540,27 @@ body:has(.site-dragging) { cursor: grabbing; user-select: none; -webkit-user-sel
   .board:not(.is-month) .tg-scroll { flex: 1; height: auto; min-height: 0; }
 }
 @media (min-width: 641px) { #page-calendar { padding-bottom: 8px; } }
+
+/* ===== 모바일: 보기 전환 + 카테고리를 한 줄로, 오늘 일정이 바로 보이게 ===== */
+@media (max-width: 640px) {
+  .hero { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 8px; padding: 12px 4px 10px; }
+  .cal-nav { flex-basis: 100%; }
+  .toolbar { flex: none; margin: 0; }
+  .segmented { padding: 2px; border-radius: 10px; }
+  .segmented button { min-width: 32px; height: 28px; padding: 0 8px; font-size: 12.5px; border-radius: 8px; }
+  .legend { flex: 1; min-width: 0; margin: 0 -14px 0 0; padding-right: 14px; gap: 5px; flex-wrap: nowrap; overflow-x: auto; }
+  .legend button { height: 28px; padding: 0 9px; font-size: 12px; gap: 4px; }
+  .legend .dot { width: 6px; height: 6px; }
+  .is-month .cell { min-height: 62px; }
+  .is-month .month-grid { grid-template-rows: none; }
+  .agenda { margin-top: 10px; }
+}
+@media (max-width: 640px) {
+  .agenda { padding: 12px 14px 4px; }
+  .ag-head { padding-bottom: 8px; }
+  .ag-date { font-size: 18px; }
+  .ag-head .btn { height: 34px; padding: 0 14px; font-size: 14px; }
+  .ag-item { min-height: 52px; padding: 6px 0; }
+  .ag-title { font-size: 15px; }
+  .check.big { width: 22px; height: 22px; }
+}
