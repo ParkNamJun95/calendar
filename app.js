@@ -264,8 +264,7 @@
     const draggable = i.kind === 'event';
     return `<div class="chip ${i.allDay ? 'allday' : ''} ${i.kind === 'fixed' ? 'fixed' : ''} ${i.done ? 'done' : ''}" draggable="${draggable}"
       data-kind="${i.kind}" data-id="${esc(i.id)}" data-date="${i.date}" style="--c:${esc(c.color)}" title="${esc(i.title)} · ${timeLabel(i)}">
-      ${CHECK(i)}${i.allDay ? '' : `<span class="t">${esc(i.start)}</span>`}
-      <span class="ttl">${i.kind === 'fixed' ? PIN : ''}${esc(i.title)}</span></div>`;
+      ${CHECK(i)}<span class="ttl">${i.allDay ? '' : `<span class="t">${esc(i.start)}</span> `}${i.kind === 'fixed' ? PIN : ''}${esc(i.title)}</span></div>`;
   }
 
   function renderMonth() {
