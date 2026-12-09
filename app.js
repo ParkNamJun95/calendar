@@ -1199,12 +1199,13 @@
   $('#btn-theme').addEventListener('click', () => {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     const root = document.documentElement;
-    root.classList.add('theme-anim');
+    root.classList.add('theme-switching'); // 전환 애니메이션 없이 바로 적용
     root.dataset.theme = next;
     $('#theme-color').content = next === 'dark' ? '#000000' : '#f5f5f7';
     try { localStorage.setItem('calendar.theme', next); } catch {}
     syncThemeButton();
-    setTimeout(() => root.classList.remove('theme-anim'), 400);
+    void root.offsetHeight;
+    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
   });
   syncThemeButton();
 

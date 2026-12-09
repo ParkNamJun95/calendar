@@ -961,7 +961,7 @@ body { font-weight: 400; letter-spacing: -0.01em; }
 .theme-btn .sun { display: none; }
 :root[data-theme="dark"] .theme-btn .sun { display: block; }
 :root[data-theme="dark"] .theme-btn .moon { display: none; }
-html.theme-anim, html.theme-anim * { transition: background-color .35s, color .35s, box-shadow .35s, border-color .35s !important; }
+html.theme-switching, html.theme-switching *, html.theme-switching *::before, html.theme-switching *::after { transition: none !important; animation: none !important; }
 
 @media (min-width: 641px) {
   .theme-btn { margin-left: auto; }
