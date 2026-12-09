@@ -1261,3 +1261,22 @@ body:has(.site-dragging) { cursor: grabbing; user-select: none; -webkit-user-sel
 .chip .ttl, .b-title, .ag-title { word-break: keep-all; overflow-wrap: anywhere; }
 .chip .ttl, .b-title, .ag-title { overflow-wrap: break-word; }
 .chip .ttl .t { margin-right: 1px; }
+
+/* ===== 강아지 캐릭터 ===== */
+.pup * { stroke: none; }
+.pup .d-head, .pup .d-ear, .pup .d-paw { fill: #fff; stroke: #1d1d1f; stroke-width: 2.1; stroke-linejoin: round; }
+.pup .d-eye, .pup .d-nose { fill: #1d1d1f; }
+.pup .d-shine { fill: #fff; }
+.pup .d-mouth { fill: none; stroke: #1d1d1f; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.pup .d-cheek { fill: #ffb3c4; opacity: .5; }
+.pup .d-ear-l, .pup .d-ear-r { transform-box: view-box; }
+.pup .d-ear-l { transform-origin: 30px 17px; animation: ear-l 6s ease-in-out 2.4s infinite; }
+.pup .d-ear-r { transform-origin: 62px 17px; animation: ear-r 6s ease-in-out 2.4s infinite; }
+.pup .p-eyes { transform-origin: 46px 37px; }
+.pup .piggy-head { transform-origin: 46px 66px; }
+@keyframes ear-l { 0%, 80%, 100% { transform: rotate(0); } 85% { transform: rotate(9deg); } 90% { transform: rotate(-3deg); } 95% { transform: rotate(4deg); } }
+@keyframes ear-r { 0%, 80%, 100% { transform: rotate(0); } 85% { transform: rotate(-9deg); } 90% { transform: rotate(3deg); } 95% { transform: rotate(-4deg); } }
+.peek { width: 70px; }
+.pup { width: 70px; height: 56px; }
+:root[data-theme="dark"] .pup .d-head, :root[data-theme="dark"] .pup .d-ear, :root[data-theme="dark"] .pup .d-paw { stroke: #0b0b0c; }
+@media (min-width: 641px) and (max-width: 1000px) { .peek, .pup { width: 56px; } .pup { height: 45px; } }
