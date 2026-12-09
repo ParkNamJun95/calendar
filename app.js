@@ -374,7 +374,7 @@
         isMobile() && ds === selected && 'selected',
       ].filter(Boolean).join(' ');
       html += `<div class="${cls}" data-date="${ds}">
-        <div class="cell-head"><span class="num ${d.getDate() === 1 ? 'first' : ''}">${d.getDate() === 1 ? `${d.getMonth() + 1}월 1일` : d.getDate()}</span></div>
+        <div class="cell-head"><span class="num ${d.getDate() === 1 ? 'first' : ''}">${d.getDate() === 1 ? `<span class="n-full">${d.getMonth() + 1}월 1일</span><span class="n-short">1</span>` : d.getDate()}</span></div>
         <div class="chips">${hol ? `<div class="hol-chip" title="${esc(hol)}">${esc(hol)}</div>` : ''}${shown.map(chipHTML).join('')}${items.length > shown.length ? `<button class="more" data-more="${ds}">+${items.length - shown.length}개 더</button>` : ''}</div>
       </div>`;
     }
