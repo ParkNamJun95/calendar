@@ -55,6 +55,9 @@
   let state = load();
   let cursor = parse(today());
   let scrollTop = null; // 시간표 스크롤 위치 유지
+  let selected = today(); // 모바일 월간 보기에서 선택한 날짜
+  const mq = window.matchMedia('(max-width: 640px)');
+  const isMobile = () => mq.matches;
 
   const catOf = (id) => state.categories.find((c) => c.id === id) || { id: '', name: '미분류', color: '#8e8e93' };
 
@@ -81,13 +84,27 @@
     if (f.until && ds > f.until) return false;
     return f.days.includes(parse(ds).getDay());
   }
+  /* 완료 처리: 날짜별로 저장 (반복·고정 일정은 그날 것만 완료) */
+  const isDone = (src, ds) => Array.isArray(src.doneDates) && src.doneDates.includes(ds);
+  function toggleDone(kind, id, ds) {
+    const src = (kind === 'fixed' ? state.fixed : state.events).find((x) => x.id === id);
+    if (!src) return;
+    const list = src.doneDates || [];
+    const done = !list.includes(ds);
+    src.doneDates = done ? [...list, ds] : list.filter((d) => d !== ds);
+    scrollTop = $('.tg-scroll', view)?.scrollTop ?? null;
+    save(); render();
+    if (done) toast('완료했어요', () => toggleDone(kind, id, ds));
+  }
+  const CHECK = (i, big) => `<button type="button" class="check ${big ? 'big' : ''}" data-check data-kind="${i.kind}" data-id="${esc(i.id)}" data-date="${i.date}" aria-pressed="${i.done}" aria-label="${i.done ? '완료 취소' : '완료로 표시'}" style="--c:${esc(catOf(i.cat).color)}"></button>`;
+
   function itemsOn(ds) {
     const out = [];
     for (const e of state.events) {
-      if (eventOn(e, ds)) out.push({ kind: 'event', id: e.id, title: e.title, allDay: !!e.allDay, start: e.start, end: e.end, cat: e.cat, date: ds });
+      if (eventOn(e, ds)) out.push({ kind: 'event', id: e.id, title: e.title, allDay: !!e.allDay, start: e.start, end: e.end, cat: e.cat, date: ds, memo: e.memo, done: isDone(e, ds) });
     }
     for (const f of state.fixed) {
-      if (fixedOn(f, ds)) out.push({ kind: 'fixed', id: f.id, title: f.title, allDay: false, start: f.start, end: f.end, cat: f.cat, date: ds });
+      if (fixedOn(f, ds)) out.push({ kind: 'fixed', id: f.id, title: f.title, allDay: false, start: f.start, end: f.end, cat: f.cat, date: ds, done: isDone(f, ds) });
     }
     return out
       .filter((i) => !state.hidden.includes(i.cat))
@@ -126,6 +143,7 @@
     renderHero();
     if (state.view === 'month') renderMonth();
     else renderTimeGrid(state.view === 'week' ? 7 : 1);
+    renderAgenda();
     renderLegend();
   }
 
@@ -158,12 +176,35 @@
     ).join('');
   }
 
+  function renderAgenda() {
+    const el = $('#agenda');
+    if (!(isMobile() && state.view === 'month')) { el.hidden = true; return; }
+    const d = parse(selected), hol = holiday(selected);
+    const items = itemsOn(selected);
+    const left = items.filter((i) => !i.done).length;
+    el.hidden = false;
+    el.innerHTML = `<div class="ag-head">
+        <div><div class="ag-date">${d.getMonth() + 1}월 ${d.getDate()}일 ${DOW[d.getDay()]}요일${selected === today() ? ' <span class="ag-today">오늘</span>' : ''}</div>
+        <div class="ag-sub">${hol ? `<span class="ag-hol">${esc(hol)}</span> · ` : ''}${items.length ? `일정 ${items.length}개${left !== items.length ? ` · 남은 일 ${left}개` : ''}` : '일정 없음'}</div></div>
+        <button type="button" class="btn btn-secondary" data-add="${selected}">+ 추가</button>
+      </div>
+      ${items.length ? `<ul class="ag-list">${items.map((i) => {
+        const c = catOf(i.cat);
+        return `<li class="ag-item ${i.done ? 'done' : ''}" data-kind="${i.kind}" data-id="${esc(i.id)}" data-date="${i.date}" style="--c:${esc(c.color)}">
+          ${CHECK(i, true)}
+          <div class="ag-body"><div class="ag-title">${i.kind === 'fixed' ? PIN : ''}<span class="txt">${esc(i.title)}</span></div>
+          <div class="ag-meta">${esc(timeLabel(i))} · ${esc(c.name)}${i.kind === 'fixed' ? ' · 고정' : ''}</div></div>
+          <svg class="ag-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </li>`;
+      }).join('')}</ul>` : '<p class="ag-empty">날짜를 눌러 일정을 보고, + 추가로 새 일정을 넣을 수 있어요.</p>'}`;
+  }
+
   function chipHTML(i) {
     const c = catOf(i.cat);
     const draggable = i.kind === 'event';
-    return `<div class="chip ${i.allDay ? 'allday' : ''} ${i.kind === 'fixed' ? 'fixed' : ''}" draggable="${draggable}"
+    return `<div class="chip ${i.allDay ? 'allday' : ''} ${i.kind === 'fixed' ? 'fixed' : ''} ${i.done ? 'done' : ''}" draggable="${draggable}"
       data-kind="${i.kind}" data-id="${esc(i.id)}" data-date="${i.date}" style="--c:${esc(c.color)}" title="${esc(i.title)} · ${timeLabel(i)}">
-      ${i.allDay ? '' : `<span class="dot"></span><span class="t">${esc(i.start)}</span>`}
+      ${CHECK(i)}${i.allDay ? '' : `<span class="t">${esc(i.start)}</span>`}
       <span class="ttl">${i.kind === 'fixed' ? PIN : ''}${esc(i.title)}</span></div>`;
   }
 
@@ -173,7 +214,7 @@
     const start = startOfWeek(first);
     const daysIn = new Date(y, mo + 1, 0).getDate();
     const weeks = Math.ceil((first.getDay() + daysIn) / 7);
-    const max = window.innerWidth < 640 ? 3 : 4;
+    const max = isMobile() ? 3 : 4;
     const t = today();
 
     let html = '<div class="month"><div class="dow-row">' +
@@ -191,6 +232,7 @@
         d.getDay() === 0 && 'sun',
         d.getDay() === 6 && 'sat',
         hol && 'holiday',
+        isMobile() && ds === selected && 'selected',
       ].filter(Boolean).join(' ');
       html += `<div class="${cls}" data-date="${ds}">
         <div class="cell-head"><span class="num">${d.getDate()}</span>${hol ? `<span class="hol" title="${esc(hol)}">${esc(hol)}</span>` : ''}</div>
@@ -239,18 +281,18 @@
       return `<div class="ad-cell" data-date="${ds}">${itemsOn(ds).filter((i) => i.allDay).map(chipHTML).join('')}</div>`;
     }).join('');
 
-    const hours = Array.from({ length: 23 }, (_, h) => `<span style="top:${(h + 1) * H}px">${h + 1 < 12 ? '오전' : '오후'} ${((h + 1) % 12) || 12}시</span>`).join('');
+    const hours = Array.from({ length: 23 }, (_, h) => `<span style="top:${(h + 1) * H}px"><b class="h12">${h + 1 < 12 ? '오전' : '오후'} ${((h + 1) % 12) || 12}시</b><b class="h24">${h + 1}시</b></span>`).join('');
 
     const cols = days.map((d) => {
       const ds = fmt(d);
       const blocks = layout(itemsOn(ds).filter((i) => !i.allDay)).map((b) => {
         const c = catOf(b.cat);
         const h = Math.max(((b.e - b.s) / 60) * H - 2, 20);
-        return `<div class="block ${b.kind === 'fixed' ? 'fixed' : ''}" draggable="${b.kind === 'event'}"
+        return `<div class="block ${b.kind === 'fixed' ? 'fixed' : ''} ${b.done ? 'done' : ''}" draggable="${b.kind === 'event'}"
           data-kind="${b.kind}" data-id="${esc(b.id)}" data-date="${ds}"
           style="--c:${esc(c.color)};top:${(b.s / 60) * H + 1}px;height:${h}px;left:calc(${(b.col * 100) / b.n}% + 2px);width:calc(${100 / b.n}% - 4px)"
           title="${esc(b.title)} · ${timeLabel(b)}">
-          <div class="b-title">${b.kind === 'fixed' ? PIN : ''}${esc(b.title)}</div>
+          <div class="b-title">${CHECK(b)}${b.kind === 'fixed' ? PIN : ''}<span class="txt">${esc(b.title)}</span></div>
           ${h > 34 ? `<div class="b-time">${esc(timeLabel(b))}</div>` : ''}
         </div>`;
       }).join('');
@@ -553,9 +595,10 @@
     const backup = clone(state.events);
     if (isRecurring(ev)) {
       ev.exdates = [...(ev.exdates || []), from];
-      state.events.push({ ...clone(ev), id: uid(), date: to, start, end, allDay, repeat: { freq: 'none', until: '' }, exdates: [] });
+      state.events.push({ ...clone(ev), id: uid(), date: to, start, end, allDay, repeat: { freq: 'none', until: '' }, exdates: [], doneDates: isDone(ev, from) ? [to] : [] });
       toast('반복 일정 중 이 날짜만 옮겼어요', () => { state.events = backup; save(); render(); });
     } else {
+      if (isDone(ev, from)) ev.doneDates = [to];
       Object.assign(ev, { date: to, start, end, allDay });
       toast(`${to.slice(5).replace('-', '/')}${allDay ? '' : ' ' + start}로 옮겼어요`, () => { state.events = backup; save(); render(); });
     }
@@ -613,19 +656,35 @@
   });
 
   /* ========== 클릭 ========== */
-  view.addEventListener('click', (e) => {
-    const item = e.target.closest('.chip, .block');
+  function handleClick(e) {
+    if (suppressClick) { suppressClick = false; return; }
+    const chk = e.target.closest('[data-check]');
+    if (chk) { e.stopPropagation(); toggleDone(chk.dataset.kind, chk.dataset.id, chk.dataset.date); return; }
+    const item = e.target.closest('.chip, .block, .ag-item');
     if (item) {
+      if (isMobile() && state.view === 'month' && item.classList.contains('chip')) {
+        selectDate(item.dataset.date); return; // 모바일 달력에서는 날짜 선택 → 아래 목록에서 편집
+      }
       if (item.dataset.kind === 'fixed') openFixed(item.dataset.id);
       else openEditor(item.dataset.id, { occurrence: item.dataset.date });
       return;
     }
     const more = e.target.closest('[data-more]');
-    if (more) { cursor = parse(more.dataset.more); setView('day'); return; }
+    if (more) {
+      if (isMobile()) selectDate(more.dataset.more);
+      else { cursor = parse(more.dataset.more); setView('day'); }
+      return;
+    }
+    const addHere = e.target.closest('[data-add]');
+    if (addHere) { openEditor(null, { date: addHere.dataset.add }); return; }
     const go = e.target.closest('[data-goto]');
     if (go) { if (state.view === 'week') { cursor = parse(go.dataset.goto); setView('day'); } return; }
     const cell = e.target.closest('.cell');
-    if (cell) { openEditor(null, { date: cell.dataset.date }); return; }
+    if (cell) {
+      if (isMobile()) selectDate(cell.dataset.date);
+      else openEditor(null, { date: cell.dataset.date });
+      return;
+    }
     const ad = e.target.closest('.ad-cell');
     if (ad) { openEditor(null, { date: ad.dataset.date, allDay: true }); return; }
     const col = e.target.closest('.col');
@@ -633,20 +692,139 @@
       const s = clamp(Math.floor(minuteAt(col, e.clientY) / 30) * 30, 0, 1410);
       openEditor(null, { date: col.dataset.date, start: fromMin(s), end: fromMin(Math.min(s + 60, 1439)) });
     }
+  }
+  view.addEventListener('click', handleClick);
+  $('#agenda').addEventListener('click', handleClick);
+
+  function selectDate(ds) {
+    selected = ds;
+    const d = parse(ds);
+    if (d.getMonth() !== cursor.getMonth() || d.getFullYear() !== cursor.getFullYear()) cursor = new Date(d.getFullYear(), d.getMonth(), 1);
+    render();
+  }
+
+  /* ========== 모바일: 스와이프로 넘기기 · 길게 눌러 옮기기 ========== */
+  let touch = null, suppressClick = false;
+  const LONG_PRESS = 420;
+
+  function endTouchDrag() {
+    if (!touch) return;
+    clearTimeout(touch.timer);
+    touch.float?.remove();
+    touch.el?.classList.remove('dragging');
+    $$('.drop', view).forEach((x) => x.classList.remove('drop'));
+    $$('.ghost', view).forEach((g) => g.remove());
+    document.body.classList.remove('touch-dragging');
+  }
+  view.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) { endTouchDrag(); touch = null; return; }
+    const t = e.touches[0];
+    const el = e.target.closest('[draggable="true"]');
+    touch = { x: t.clientX, y: t.clientY, t: Date.now(), el: null, active: false };
+    if (el && !e.target.closest('[data-check]')) {
+      touch.el = el;
+      touch.timer = setTimeout(() => {
+        if (!touch) return;
+        const r = el.getBoundingClientRect();
+        touch.active = true;
+        touch.id = el.dataset.id;
+        touch.from = el.dataset.date;
+        touch.isBlock = el.classList.contains('block');
+        touch.grabMin = touch.isBlock ? ((touch.y - r.top) / H) * 60 : 0;
+        touch.height = touch.isBlock ? r.height : H;
+        touch.dx = touch.x - r.left; touch.dy = touch.y - r.top;
+        const f = el.cloneNode(true);
+        f.className += ' touch-float';
+        Object.assign(f.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, margin: 0, zIndex: 200, pointerEvents: 'none' });
+        document.body.appendChild(f);
+        touch.float = f;
+        el.classList.add('dragging');
+        document.body.classList.add('touch-dragging');
+        navigator.vibrate?.(12);
+      }, LONG_PRESS);
+    }
+  }, { passive: true });
+  view.addEventListener('touchmove', (e) => {
+    if (!touch) return;
+    const t = e.touches[0];
+    if (!touch.active) {
+      if (Math.hypot(t.clientX - touch.x, t.clientY - touch.y) > 10) clearTimeout(touch.timer);
+      return;
+    }
+    e.preventDefault();
+    touch.float.style.left = `${t.clientX - touch.dx}px`;
+    touch.float.style.top = `${t.clientY - touch.dy}px`;
+    touch.lastX = t.clientX; touch.lastY = t.clientY;
+    const under = document.elementFromPoint(t.clientX, t.clientY)?.closest('.cell, .ad-cell, .col');
+    $$('.drop', view).forEach((x) => x !== under && x.classList.remove('drop'));
+    $$('.ghost', view).forEach((g) => g.parentElement !== under && g.remove());
+    if (under) {
+      under.classList.add('drop');
+      if (under.classList.contains('col')) {
+        let g = $('.ghost', under);
+        if (!g) { g = document.createElement('div'); g.className = 'ghost'; under.appendChild(g); }
+        const s = clamp(Math.round((minuteAt(under, t.clientY) - touch.grabMin) / 15) * 15, 0, 1425);
+        g.style.top = `${(s / 60) * H}px`;
+        g.style.height = `${touch.height}px`;
+      }
+    }
+    // 시간표 위·아래 끝에서 자동 스크롤
+    const sc = $('.tg-scroll', view);
+    if (sc) {
+      const r = sc.getBoundingClientRect();
+      if (t.clientY < r.top + 40) sc.scrollTop -= 12;
+      else if (t.clientY > r.bottom - 40) sc.scrollTop += 12;
+    }
+  }, { passive: false });
+  view.addEventListener('touchend', (e) => {
+    if (!touch) return;
+    const tc = touch;
+    clearTimeout(tc.timer);
+    if (tc.active) {
+      suppressClick = true;
+      setTimeout(() => (suppressClick = false), 400);
+      const x = tc.lastX ?? tc.x, y = tc.lastY ?? tc.y;
+      tc.float.remove();
+      const under = document.elementFromPoint(x, y)?.closest('.cell, .ad-cell, .col');
+      endTouchDrag();
+      touch = null;
+      if (under) moveEvent(tc.id, tc.from, under.dataset.date, under.classList.contains('col') ? minuteAt(under, y) - tc.grabMin : null);
+      return;
+    }
+    // 스와이프: 가로로 빠르게 밀면 이전/다음
+    const t = e.changedTouches[0];
+    const dx = t.clientX - tc.x, dy = t.clientY - tc.y;
+    touch = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && Date.now() - tc.t < 600) {
+      suppressClick = true;
+      setTimeout(() => (suppressClick = false), 400);
+      shift(dx < 0 ? 1 : -1);
+    }
   });
+  view.addEventListener('touchcancel', () => { endTouchDrag(); touch = null; });
+  view.addEventListener('contextmenu', (e) => { if (e.target.closest('[draggable="true"]') && isMobile()) e.preventDefault(); });
 
   /* ========== 탐색 ========== */
   function setView(v) { state.view = v; save(); render(); }
   function shift(dir) {
-    if (state.view === 'month') cursor = new Date(cursor.getFullYear(), cursor.getMonth() + dir, 1);
-    else cursor = addDays(cursor, dir * (state.view === 'week' ? 7 : 1));
+    if (state.view === 'month') {
+      cursor = new Date(cursor.getFullYear(), cursor.getMonth() + dir, 1);
+      selected = fmt(cursor).slice(0, 7) === today().slice(0, 7) ? today() : fmt(cursor);
+    } else cursor = addDays(cursor, dir * (state.view === 'week' ? 7 : 1));
     render();
   }
+  function goToday() { cursor = parse(today()); selected = today(); render(); }
   $('#prev').addEventListener('click', () => shift(-1));
   $('#next').addEventListener('click', () => shift(1));
-  $('#today').addEventListener('click', () => { cursor = parse(today()); render(); });
-  $('#brand').addEventListener('click', (e) => { e.preventDefault(); cursor = parse(today()); setView('month'); });
-  $('#views').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
+  $('#today').addEventListener('click', goToday);
+  $('#brand').addEventListener('click', (e) => { e.preventDefault(); goToday(); setView('month'); });
+  $('#views').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-view]');
+    if (!b) return;
+    if (state.view === 'month' && b.dataset.view !== 'month') cursor = parse(selected.slice(0, 7) === fmt(cursor).slice(0, 7) ? selected : fmt(cursor));
+    if (b.dataset.view === 'month') selected = fmt(cursor);
+    setView(b.dataset.view);
+  });
   $('#legend').addEventListener('click', (e) => {
     const b = e.target.closest('[data-cat]');
     if (!b) return;
@@ -654,7 +832,12 @@
     state.hidden = state.hidden.includes(id) ? state.hidden.filter((h) => h !== id) : [...state.hidden, id];
     save(); render();
   });
-  $('#btn-new').addEventListener('click', () => openEditor(null, { date: state.view === 'month' && fmt(cursor).slice(0, 7) !== today().slice(0, 7) ? fmt(cursor) : (state.view === 'month' ? today() : fmt(cursor)) }));
+  function defaultNewDate() {
+    if (state.view !== 'month') return fmt(cursor);
+    if (selected.slice(0, 7) === fmt(cursor).slice(0, 7)) return selected;
+    return fmt(cursor);
+  }
+  $('#btn-new').addEventListener('click', () => openEditor(null, { date: defaultNewDate() }));
   $('#btn-fixed').addEventListener('click', () => openFixed());
 
   // 다이얼로그 바깥 클릭 시 닫기
@@ -750,11 +933,11 @@
     const k = e.key.toLowerCase();
     if (e.key === 'ArrowLeft') shift(-1);
     else if (e.key === 'ArrowRight') shift(1);
-    else if (k === 't') { cursor = parse(today()); render(); }
+    else if (k === 't') goToday();
     else if (k === 'm') setView('month');
     else if (k === 'w') setView('week');
     else if (k === 'd') setView('day');
-    else if (k === 'n') { e.preventDefault(); openEditor(null, { date: state.view === 'month' ? today() : fmt(cursor) }); }
+    else if (k === 'n') { e.preventDefault(); openEditor(null, { date: defaultNewDate() }); }
     else if (k === 'f') { e.preventDefault(); openFixed(); }
     else if (k === '/') { e.preventDefault(); search.focus(); }
   });
@@ -772,15 +955,11 @@
   }
 
   /* ========== 시작 ========== */
-  let lastWidthMobile = window.innerWidth < 640;
-  window.addEventListener('resize', () => {
-    const m = window.innerWidth < 640;
-    if (m !== lastWidthMobile) { lastWidthMobile = m; if (state.view === 'month') render(); }
-  });
+  mq.addEventListener('change', () => render());
   // 현재 시각 표시선과 날짜 변경 갱신
   let lastDay = today();
   setInterval(() => {
-    if (today() !== lastDay) { lastDay = today(); render(); return; }
+    if (today() !== lastDay) { if (selected === lastDay) selected = today(); lastDay = today(); render(); return; }
     const line = $('.now-line', view);
     if (line) line.style.top = `${(toMin(new Date().toTimeString().slice(0, 5)) / 60) * H}px`;
   }, 60000);
