@@ -1187,3 +1187,18 @@ dialog.sheet-small { width: min(420px, calc(100vw - 32px)); }
 }
 .place-ext:active { transform: scale(0.95); }
 .place-ext[aria-pressed="true"] { background: var(--blue-grad); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 4px 12px rgba(0, 113, 227, 0.3); }
+
+/* ===== 자주 가는 사이트: 사이드바 오른쪽에 붙어 세로로 길게 열리는 패널 ===== */
+:root { --side-w: 236px; }
+@media (min-width: 641px) and (max-width: 1000px) { :root { --side-w: 200px; } }
+.sites-pop {
+  top: 68px; bottom: 14px; left: calc(var(--side-w) + 10px); right: auto;
+  width: 300px; max-height: none; padding: 16px 10px 10px; border-radius: 22px;
+  transform-origin: left center; transform: translateX(-14px); opacity: 0;
+  clip-path: inset(0 100% 0 0 round 22px);
+  transition: transform .28s cubic-bezier(.2, .8, .2, 1), opacity .18s, clip-path .32s cubic-bezier(.2, .8, .2, 1);
+}
+.sites-pop.open { transform: none; opacity: 1; clip-path: inset(0 0 0 0 round 22px); }
+.sites-pop-head { padding: 0 6px 12px 8px; border-bottom: 1px solid var(--line-soft); margin-bottom: 8px; }
+.sites-pop-title { font-size: 18px; }
+.sites-pop.open { clip-path: inset(-60px -60px -60px -60px round 22px); }
