@@ -21,10 +21,9 @@
   --hour: 48px;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Apple SD Gothic Neo",
     "Pretendard", "Noto Sans KR", "Malgun Gothic", "Helvetica Neue", Arial, sans-serif;
-  color-scheme: light dark;
+  color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
+  :root[data-theme="dark"] {
     --bg: #000000;
     --surface: #1d1d1f;
     --surface-2: #161617;
@@ -43,7 +42,6 @@
     --shadow: none;
     --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.6);
   }
-}
 
 * { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -69,7 +67,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   border-bottom: 1px solid rgba(0, 0, 0, 0.08);
 }
-@media (prefers-color-scheme: dark) { .nav { border-bottom-color: rgba(255, 255, 255, 0.08); } }
+  :root[data-theme="dark"] .nav { border-bottom-color: rgba(255, 255, 255, 0.08); }
 .nav-inner {
   max-width: 1240px; margin: 0 auto; height: 56px;
   padding: 0 max(22px, env(safe-area-inset-left));
@@ -149,7 +147,7 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 22px 64px; }
   transition: background-color .2s, box-shadow .2s;
 }
 .segmented button[aria-selected="true"] { background: var(--surface); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); }
-@media (prefers-color-scheme: dark) { .segmented button[aria-selected="true"] { background: #636366; } }
+  :root[data-theme="dark"] .segmented button[aria-selected="true"] { background: #636366; }
 
 .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .legend button {
@@ -602,9 +600,7 @@ html { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .is-month .cell.today { box-shadow: 0 0 0 2px var(--red); }
 .is-month .cell.drop { background: color-mix(in srgb, var(--blue) 8%, var(--surface)); box-shadow: 0 0 0 2px var(--blue); }
 .is-month .num { font-size: 16px; font-weight: 600; }
-@media (prefers-color-scheme: dark) {
-  .is-month .dow, .is-month .cell { box-shadow: none; }
-}
+  :root[data-theme="dark"] .is-month .dow, :root[data-theme="dark"] .is-month .cell { box-shadow: none; }
 
 /* ===== 메모 ===== */
 .notes-page { padding-top: 20px !important; }
@@ -708,8 +704,7 @@ html { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   --blur: saturate(180%) blur(22px);
   --blue-grad: linear-gradient(180deg, #3d9bff 0%, #0a7aff 48%, #0067da 100%);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
+  :root[data-theme="dark"] {
     --glass: rgba(60, 60, 67, 0.42);
     --glass-strong: rgba(44, 44, 48, 0.72);
     --glass-card: rgba(36, 36, 40, 0.7);
@@ -719,7 +714,6 @@ html { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
     --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 18px rgba(0, 0, 0, 0.35);
     --glass-shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.55);
   }
-}
 
 /* 반투명이 보이도록 은은한 배경색 */
 body {
@@ -730,8 +724,7 @@ body {
     var(--bg);
   background-attachment: fixed;
 }
-@media (prefers-color-scheme: dark) {
-  body {
+  :root[data-theme="dark"] body {
     background:
       radial-gradient(900px 600px at 8% -10%, rgba(40, 90, 200, 0.35), transparent 60%),
       radial-gradient(800px 600px at 100% 0%, rgba(150, 50, 110, 0.25), transparent 60%),
@@ -739,7 +732,6 @@ body {
       #000;
     background-attachment: fixed;
   }
-}
 
 /* 공통 유리 재질 */
 .btn-secondary, .round-btn, .icon-btn, .segmented, .legend button, .search input,
@@ -788,23 +780,21 @@ body {
   background: var(--glass-strong); color: var(--text);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 1px 2px rgba(0, 0, 0, 0.1), 0 3px 10px rgba(0, 0, 0, 0.1);
 }
-@media (prefers-color-scheme: dark) {
-  .segmented button[aria-selected="true"] { background: rgba(120, 120, 128, 0.5); box-shadow: var(--glass-hi), 0 3px 10px rgba(0, 0, 0, 0.4); }
-}
+  :root[data-theme="dark"] .segmented button[aria-selected="true"] { background: rgba(120, 120, 128, 0.5); box-shadow: var(--glass-hi), 0 3px 10px rgba(0, 0, 0, 0.4); }
 
 /* 상단 바 */
 .nav {
   background: rgba(255, 255, 255, 0.5); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
   border-bottom: 0; box-shadow: inset 0 -0.5px 0 rgba(0, 0, 0, 0.08);
 }
-@media (prefers-color-scheme: dark) { .nav { background: rgba(20, 20, 22, 0.5); box-shadow: inset 0 -0.5px 0 rgba(255, 255, 255, 0.1); } }
+  :root[data-theme="dark"] .nav { background: rgba(20, 20, 22, 0.5); box-shadow: inset 0 -0.5px 0 rgba(255, 255, 255, 0.1); }
 
 /* 사이드바 */
 .sidebar {
   background: rgba(255, 255, 255, 0.5); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
   border-right: 0; box-shadow: inset -0.5px 0 0 rgba(0, 0, 0, 0.08);
 }
-@media (prefers-color-scheme: dark) { .sidebar { background: rgba(28, 28, 30, 0.5); box-shadow: inset -0.5px 0 0 rgba(255, 255, 255, 0.08); } }
+  :root[data-theme="dark"] .sidebar { background: rgba(28, 28, 30, 0.5); box-shadow: inset -0.5px 0 0 rgba(255, 255, 255, 0.08); }
 .side-day { background: linear-gradient(180deg, #ff5f57 0%, #e3261c 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 10px rgba(227, 38, 28, 0.25)); }
 .side-link { border-radius: 14px; transition: transform .16s cubic-bezier(.3, .7, .4, 1.4), background .2s, box-shadow .2s; }
 .side-link:hover { background: var(--glass); box-shadow: var(--glass-hi), 0 0 0 0.5px var(--glass-edge); }
@@ -832,14 +822,12 @@ body {
 .is-month .cell.today { box-shadow: inset 0 1px 0 #fff, 0 0 0 2px var(--red), 0 6px 18px rgba(227, 0, 0, 0.12); }
 .cell.today .num { background: linear-gradient(180deg, #ff5f57, #e3261c); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 2px 6px rgba(227, 38, 28, 0.35); }
 .tg-day.today .dnum { background: linear-gradient(180deg, #ff5f57, #e3261c) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 2px 6px rgba(227, 38, 28, 0.35); }
-@media (prefers-color-scheme: dark) {
-  .is-month .dow, .is-month .cell { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 0.5px rgba(255, 255, 255, 0.06); }
-  .is-month .cell.other { background: rgba(36, 36, 40, 0.35); }
-  .is-month .cell:hover { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 10px 24px rgba(0, 0, 0, 0.4); }
-  .is-month .cell.today { box-shadow: 0 0 0 2px var(--red); }
-}
+  :root[data-theme="dark"] .is-month .dow, :root[data-theme="dark"] .is-month .cell { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 0.5px rgba(255, 255, 255, 0.06); }
+  :root[data-theme="dark"] .is-month .cell.other { background: rgba(36, 36, 40, 0.35); }
+  :root[data-theme="dark"] .is-month .cell:hover { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 10px 24px rgba(0, 0, 0, 0.4); }
+  :root[data-theme="dark"] .is-month .cell.today { box-shadow: 0 0 0 2px var(--red); }
 .tg-head, .tg-allday { background: rgba(255, 255, 255, 0.3); }
-@media (prefers-color-scheme: dark) { .tg-head, .tg-allday { background: rgba(255, 255, 255, 0.03); } }
+  :root[data-theme="dark"] .tg-head, :root[data-theme="dark"] .tg-allday { background: rgba(255, 255, 255, 0.03); }
 
 /* 일정 칩·블록: 살짝 볼록한 유리 조각 */
 .chip.allday, .block {
@@ -864,7 +852,7 @@ dialog.sheet {
   background: rgba(250, 250, 252, 0.82); -webkit-backdrop-filter: saturate(180%) blur(40px); backdrop-filter: saturate(180%) blur(40px);
   box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.8), var(--glass-shadow-lg); border-radius: 26px;
 }
-@media (prefers-color-scheme: dark) { dialog.sheet { background: rgba(30, 30, 32, 0.82); box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1), var(--glass-shadow-lg); } }
+  :root[data-theme="dark"] dialog.sheet { background: rgba(30, 30, 32, 0.82); box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1), var(--glass-shadow-lg); }
 dialog::backdrop { background: rgba(0, 0, 0, 0.2); }
 .input {
   background: rgba(255, 255, 255, 0.7); border: 0; border-radius: 13px;
@@ -872,10 +860,8 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.2); }
 }
 .input:focus { background: #fff; box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.2), 0 0 0 1px var(--blue); }
 .input.invalid { box-shadow: 0 0 0 4px rgba(227, 0, 0, 0.12), 0 0 0 1px var(--red); }
-@media (prefers-color-scheme: dark) {
-  .input { background: rgba(118, 118, 128, 0.2); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3), 0 0 0 0.5px rgba(255, 255, 255, 0.1); }
-  .input:focus { background: rgba(118, 118, 128, 0.28); }
-}
+  :root[data-theme="dark"] .input { background: rgba(118, 118, 128, 0.2); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3), 0 0 0 0.5px rgba(255, 255, 255, 0.1); }
+  :root[data-theme="dark"] .input:focus { background: rgba(118, 118, 128, 0.28); }
 .cat-picker label {
   border: 0; background: var(--glass); font-weight: 500;
   box-shadow: var(--glass-hi), 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.05);
@@ -891,7 +877,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.2); }
 .days button[aria-pressed="true"] { background: var(--blue-grad); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 4px 12px rgba(0, 113, 227, 0.35); }
 .fx-editor { background: rgba(255, 255, 255, 0.45); border: 0; box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.08); }
 .fx-editor.editing { box-shadow: inset 0 0 0 1.5px var(--blue); }
-@media (prefers-color-scheme: dark) { .fx-editor { background: rgba(255, 255, 255, 0.04); } }
+  :root[data-theme="dark"] .fx-editor { background: rgba(255, 255, 255, 0.04); }
 .switch { box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.06); }
 .switch::after { box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 1px 1px rgba(0, 0, 0, 0.16), 0 0 0 0.5px rgba(0, 0, 0, 0.04); }
 
@@ -903,7 +889,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.2); }
 
 /* 메모 */
 .note-list-pane { background: rgba(255, 255, 255, 0.35); }
-@media (prefers-color-scheme: dark) { .note-list-pane { background: rgba(255, 255, 255, 0.02); } }
+  :root[data-theme="dark"] .note-list-pane { background: rgba(255, 255, 255, 0.02); }
 .note-item { border-radius: 12px; transition: background .2s, transform .16s; }
 .note-item:active { transform: scale(0.98); }
 .note-item.active { background: var(--glass-strong); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 0.5px var(--glass-edge), 0 4px 12px rgba(0, 0, 0, 0.06); }
@@ -927,10 +913,58 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.2); }
   dialog.sheet { border-radius: 28px 28px 0 0; }
   .toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
 }
-@media (max-width: 640px) and (prefers-color-scheme: dark) {
-  .tabbar { background: rgba(40, 40, 44, 0.55); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 10px 30px rgba(0, 0, 0, 0.5); }
-  .tabbar button.active { background: rgba(255, 255, 255, 0.12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12); }
+@media (max-width: 640px) {
+  :root[data-theme="dark"] .tabbar { background: rgba(40, 40, 44, 0.55); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 10px 30px rgba(0, 0, 0, 0.5); }
+  :root[data-theme="dark"] .tabbar button.active { background: rgba(255, 255, 255, 0.12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12); }
 }
 
 .note-done { height: 34px; padding: 0 18px; font-size: 15px; }
 .note-toolbar { gap: 10px; }
+
+/* =====================================================
+   폰트: Pretendard 하나로 통일, 굵기로만 위계 구분
+   400 본문 · 500 보조 라벨 · 600 버튼·항목 제목 · 700 화면 제목 · 800 큰 날짜
+   ===================================================== */
+:root {
+  --font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+}
+body, button, input, select, textarea { font-family: var(--font); }
+body { font-weight: 400; letter-spacing: -0.01em; }
+
+/* 800: 큰 날짜 */
+.side-day { font-weight: 800; letter-spacing: -0.05em; }
+/* 700: 화면 제목 */
+.hero h1, .note-list-head h1, .sheet-head h2, .note-title, .side-month, .ag-date { font-weight: 700; letter-spacing: -0.02em; }
+/* 600: 버튼, 항목 제목, 숫자 */
+.btn, .segmented button, .side-link, .legend button, .tabbar button, .side-edit,
+.num, .dnum, .dow, .dname, .ni-title, .fx-name, .b-title, .sr-title, .ag-title,
+.days button, .cat-picker label:has(input:checked), .ag-today, .eyebrow { font-weight: 600; }
+.side-link.small { font-weight: 500; }
+/* 500: 라벨, 보조 정보 */
+.field > span, .switch-field > span, .side-label, .fx-list-head, .side-fx-name, .side-cat-name,
+.chip, .cat-picker label, .ni-date, .note-total, .hol, .note-saved, .toast, .menu button { font-weight: 500; }
+.chip.allday { font-weight: 600; }
+/* 400: 본문, 설명 */
+.note-body, .ni-preview, .ag-meta, .fx-meta, .side-fx-meta, .side-week, .sr-sub, .sheet-sub, .footnote, .b-time, .input { font-weight: 400; }
+.input-lg { font-weight: 600; }
+
+/* 사이드바 큰 날짜: 검정 */
+.side-day {
+  background: none; -webkit-background-clip: initial; background-clip: initial;
+  color: var(--text); filter: none;
+}
+
+:root[data-theme="dark"] { color-scheme: dark; }
+
+/* 테마 전환 버튼 */
+.theme-btn svg { width: 19px; height: 19px; }
+.theme-btn .sun { display: none; }
+:root[data-theme="dark"] .theme-btn .sun { display: block; }
+:root[data-theme="dark"] .theme-btn .moon { display: none; }
+html.theme-anim, html.theme-anim * { transition: background-color .35s, color .35s, box-shadow .35s, border-color .35s !important; }
+
+@media (min-width: 641px) {
+  .theme-btn { margin-left: auto; }
+  .nav-actions { margin-left: 0; }
+}
+.nav-inner { gap: 10px; }

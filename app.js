@@ -1143,6 +1143,26 @@
     else if (k === '/') { e.preventDefault(); search.focus(); }
   });
 
+  /* ========== 다크 / 라이트 모드 ========== */
+  function syncThemeButton() {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    const label = dark ? '라이트 모드로 바꾸기' : '다크 모드로 바꾸기';
+    const b = $('#btn-theme');
+    b.setAttribute('aria-label', label);
+    b.title = label;
+  }
+  $('#btn-theme').addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    const root = document.documentElement;
+    root.classList.add('theme-anim');
+    root.dataset.theme = next;
+    $('#theme-color').content = next === 'dark' ? '#000000' : '#f5f5f7';
+    try { localStorage.setItem('calendar.theme', next); } catch {}
+    syncThemeButton();
+    setTimeout(() => root.classList.remove('theme-anim'), 400);
+  });
+  syncThemeButton();
+
   /* ========== 토스트 ========== */
   let toastTimer;
   function toast(msg, undo) {
