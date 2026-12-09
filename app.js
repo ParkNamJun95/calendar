@@ -19,7 +19,7 @@
   const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // 월요일부터 표시
   const today = () => fmt(new Date());
   const holiday = (ds) => (window.KoreanHolidays ? window.KoreanHolidays.get(ds) : null);
-  const PIN = '<svg class="pin" viewBox="0 0 24 24" aria-label="고정"><path d="M12 17v5M9 3h6l-1 7 3 3v2H7v-2l3-3z"/></svg>';
+  const PIN = ''; // 고정 일정 핀 아이콘 표시 안 함
 
   /* ========== 저장소 ========== */
   const STORE = 'calendar.v1';
@@ -1230,7 +1230,34 @@
     $('#side-sites').innerHTML = html;
     $('#page-sites-list').innerHTML = state.sites.length ? html : '<p class="ag-empty">자주 가는 사이트를 추가하면 여기서 바로 열 수 있어요.</p>';
     $$('[data-sites-edit]').forEach((b) => { b.textContent = sitesEditing ? '완료' : '편집'; b.hidden = !state.sites.length && !sitesEditing; });
+    $('#site-count').textContent = state.sites.length || '';
   }
+  const sitesPop = $('#sites-pop');
+  function toggleSites(open = sitesPop.hidden) {
+    if (open) {
+      sitesPop.hidden = false;
+      requestAnimationFrame(() => sitesPop.classList.add('open'));
+    } else {
+      sitesPop.classList.remove('open');
+      sitesEditing = false;
+      renderSites();
+      setTimeout(() => { if (!sitesPop.classList.contains('open')) sitesPop.hidden = true; }, 220);
+    }
+    $('#sites-toggle').setAttribute('aria-expanded', String(open));
+    $('#sites-toggle').classList.toggle('pop-open', open);
+  }
+  $('#sites-toggle').addEventListener('click', (e) => { e.stopPropagation(); toggleSites(); });
+  // 바깥을 누르면 목록만 닫히고 그 클릭은 다른 동작을 하지 않음
+  document.addEventListener('click', (e) => {
+    if (sitesPop.hidden || siteDialog.open) return;
+    if (e.target.closest('#sites-pop, #sites-toggle, #site-dialog, .toast')) return;
+    e.stopPropagation();
+    e.preventDefault();
+    toggleSites(false);
+  }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sitesPop.hidden && !siteDialog.open) toggleSites(false); });
+  sitesPop.addEventListener('click', (e) => { if (e.target.closest('a.site-item')) setTimeout(() => toggleSites(false), 50); });
+
   function openSiteDialog(id = null) {
     editingSite = id;
     const st = id ? state.sites.find((x) => x.id === id) : null;
