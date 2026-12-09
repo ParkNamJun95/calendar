@@ -1685,3 +1685,5 @@ body:has(.site-dragging) { cursor: grabbing; user-select: none; -webkit-user-sel
   .is-month .cell { height: 80px; }
   .more { font-size: 9.5px; font-weight: 700; line-height: 1.2; padding: 0 3px; }
 }
+/* 공휴일 이름 가운데 정렬 */
+.hol-chip { text-align: center; }
