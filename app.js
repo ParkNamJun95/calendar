@@ -31,7 +31,7 @@
   ];
 
   function blank() {
-    return { categories: clone(DEFAULT_CATS), events: [], fixed: [], notes: [], hidden: [], view: 'month', page: 'calendar' };
+    return { categories: clone(DEFAULT_CATS), events: [], fixed: [], notes: [], sites: [], hidden: [], view: 'month', page: 'calendar' };
   }
   function normalize(s) {
     const b = blank();
@@ -43,7 +43,8 @@
       hidden: Array.isArray(s.hidden) ? s.hidden : [],
       view: ['month', 'week', 'day'].includes(s.view) ? s.view : 'month',
       notes: Array.isArray(s.notes) ? s.notes : [],
-      page: s.page === 'notes' ? 'notes' : 'calendar',
+      sites: Array.isArray(s.sites) ? s.sites : [],
+      page: ['notes', 'sites'].includes(s.page) ? s.page : 'calendar',
     };
   }
   function load() {
@@ -202,6 +203,7 @@
   });
 
   function renderSidebar() {
+    renderSites();
     if (miniFollow) miniMonth = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
     renderMini();
     const now = new Date();
@@ -956,12 +958,17 @@
     save();
     $('#page-calendar').hidden = p !== 'calendar';
     $('#page-notes').hidden = p !== 'notes';
+    $('#page-sites').hidden = p !== 'sites';
     $('#cal-actions').hidden = p !== 'calendar';
     $('#note-actions').hidden = p !== 'notes';
-    document.title = p === 'notes' ? '메모' : `${$('#title').textContent} · 캘린더`;
+    if (p === 'sites' && !isMobile()) { setPage('calendar'); return; }
+    document.title = p === 'notes' ? '메모' : p === 'sites' ? '사이트' : `${$('#title').textContent} · 캘린더`;
     if (p === 'notes') {
       if (!isMobile() && !state.notes.some((n) => n.id === currentNote)) currentNote = sortedNotes()[0]?.id || null;
       renderNotes(true);
+    } else if (p === 'sites') {
+      document.body.classList.remove('note-open');
+      renderSites();
     } else {
       document.body.classList.remove('note-open');
       render();
@@ -1176,6 +1183,7 @@
     }
     if (document.querySelector('dialog[open]') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
     const k = e.key.toLowerCase();
+    if (state.page === 'sites') return;
     if (state.page === 'notes' && !['n', '/'].includes(k)) return;
     if (e.key === 'ArrowLeft') shift(-1);
     else if (e.key === 'ArrowRight') shift(1);
@@ -1186,6 +1194,89 @@
     else if (k === 'n') { e.preventDefault(); if (state.page === 'notes') newNote(); else openEditor(null, { date: defaultNewDate() }); }
     else if (k === 'f') { e.preventDefault(); openFixed(); }
     else if (k === '/') { e.preventDefault(); search.focus(); }
+  });
+
+  /* ========== 자주 가는 사이트 ========== */
+  const siteDialog = $('#site-dialog');
+  let sitesEditing = false;
+  let editingSite = null;
+  function normalizeUrl(raw) {
+    let u = raw.trim();
+    if (!u) return null;
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u.replace(/^\/+/, '');
+    try {
+      const url = new URL(u);
+      if (!['http:', 'https:'].includes(url.protocol) || !url.hostname.includes('.') && url.hostname !== 'localhost') return null;
+      return url.href;
+    } catch { return null; }
+  }
+  const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
+  function siteItem(st) {
+    const host = hostOf(st.url);
+    const letter = esc((st.name || host).trim().charAt(0).toUpperCase());
+    const icon = `<span class="site-icon"><span class="site-letter">${letter}</span><img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.previousElementSibling.remove()" onerror="this.remove()"></span>`;
+    const body = `${icon}<span class="site-text"><span class="site-name">${esc(st.name || host)}</span><span class="site-host">${esc(host)}</span></span>`;
+    if (sitesEditing) {
+      return `<div class="site-item editing" data-site="${esc(st.id)}">${body}
+        <button class="site-remove" data-site-remove="${esc(st.id)}" aria-label="${esc(st.name)} 삭제"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`;
+    }
+    return `<a class="site-item" href="${esc(st.url)}" target="_blank" rel="noopener noreferrer" title="${esc(st.url)}">${body}
+      <svg class="site-out" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>`;
+  }
+  function renderSites() {
+    const empty = `<button class="site-empty" data-site-add>+ 자주 가는 사이트 추가</button>`;
+    const html = state.sites.length ? state.sites.map(siteItem).join('') : empty;
+    $('#side-sites').innerHTML = html;
+    $('#page-sites-list').innerHTML = state.sites.length ? html : '<p class="ag-empty">자주 가는 사이트를 추가하면 여기서 바로 열 수 있어요.</p>';
+    $$('[data-sites-edit]').forEach((b) => { b.textContent = sitesEditing ? '완료' : '편집'; b.hidden = !state.sites.length && !sitesEditing; });
+  }
+  function openSiteDialog(id = null) {
+    editingSite = id;
+    const st = id ? state.sites.find((x) => x.id === id) : null;
+    $('#site-heading').textContent = st ? '사이트 편집' : '사이트 추가';
+    $('#site-name').value = st ? st.name : '';
+    $('#site-url').value = st ? st.url : '';
+    $('#site-delete').hidden = !st;
+    $$('.input', siteDialog).forEach((i) => i.classList.remove('invalid'));
+    siteDialog.showModal();
+    setTimeout(() => $(st ? '#site-name' : '#site-name').focus(), 30);
+  }
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-site-add]')) { sitesEditing = false; openSiteDialog(); renderSites(); return; }
+    if (e.target.closest('[data-sites-edit]')) { sitesEditing = !sitesEditing; renderSites(); return; }
+    const rm = e.target.closest('[data-site-remove]');
+    if (rm) {
+      e.stopPropagation();
+      const backup = clone(state.sites);
+      const st = state.sites.find((x) => x.id === rm.dataset.siteRemove);
+      state.sites = state.sites.filter((x) => x.id !== st.id);
+      if (!state.sites.length) sitesEditing = false;
+      save(); renderSites();
+      toast(`'${st.name}'을(를) 삭제했어요`, () => { state.sites = backup; save(); renderSites(); });
+      return;
+    }
+    const ed = e.target.closest('.site-item.editing');
+    if (ed) openSiteDialog(ed.dataset.site);
+  });
+  $('#site-cancel').addEventListener('click', () => siteDialog.close());
+  siteDialog.addEventListener('click', (e) => { if (e.target === siteDialog) siteDialog.close(); });
+  $('#site-delete').addEventListener('click', () => {
+    const backup = clone(state.sites);
+    state.sites = state.sites.filter((x) => x.id !== editingSite);
+    if (!state.sites.length) sitesEditing = false;
+    save(); siteDialog.close(); renderSites();
+    toast('사이트를 삭제했어요', () => { state.sites = backup; save(); renderSites(); });
+  });
+  $('#site-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const url = normalizeUrl($('#site-url').value);
+    $('#site-url').classList.toggle('invalid', !url);
+    if (!url) { toast('주소를 확인해 주세요 (예: instagram.com)'); return; }
+    const name = $('#site-name').value.trim() || hostOf(url);
+    if (editingSite) Object.assign(state.sites.find((x) => x.id === editingSite), { name, url });
+    else state.sites.push({ id: uid(), name, url });
+    save(); siteDialog.close(); renderSites();
+    toast(editingSite ? '사이트를 수정했어요' : '사이트를 추가했어요');
   });
 
   /* ========== 다크 / 라이트 모드 ========== */
@@ -1222,7 +1313,7 @@
   }
 
   /* ========== 시작 ========== */
-  mq.addEventListener('change', () => (state.page === 'notes' ? renderNotes(false) : render()));
+  mq.addEventListener('change', () => { if (state.page === 'sites' && !isMobile()) setPage('calendar'); else if (state.page === 'notes') renderNotes(false); else render(); });
   // 현재 시각 표시선과 날짜 변경 갱신
   let lastDay = today();
   setInterval(() => {
