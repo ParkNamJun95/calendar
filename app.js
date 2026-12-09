@@ -104,10 +104,10 @@
   function itemsOn(ds) {
     const out = [];
     for (const e of state.events) {
-      if (eventOn(e, ds)) out.push({ kind: 'event', id: e.id, title: e.title, allDay: !!e.allDay, start: e.start, end: e.end, cat: e.cat, date: ds, memo: e.memo, done: isDone(e, ds) });
+      if (eventOn(e, ds)) out.push({ kind: 'event', id: e.id, title: withPlace(e), allDay: !!e.allDay, start: e.start, end: e.end, cat: e.cat, date: ds, memo: e.memo, done: isDone(e, ds) });
     }
     for (const f of state.fixed) {
-      if (fixedOn(f, ds)) out.push({ kind: 'fixed', id: f.id, title: f.title, allDay: false, start: f.start, end: f.end, cat: f.cat, date: ds, done: isDone(f, ds) });
+      if (fixedOn(f, ds)) out.push({ kind: 'fixed', id: f.id, title: withPlace(f), allDay: false, start: f.start, end: f.end, cat: f.cat, date: ds, done: isDone(f, ds) });
     }
     return out
       .filter((i) => !state.hidden.includes(i.cat))
@@ -130,6 +130,10 @@
     };
     return (map[ev.repeat.freq] || '') + until;
   }
+  // 제목 끝 장소 표시: (1) / (외부)
+  const placeTag = (src) => (src.external ? '(외부)' : src.room ? `(${src.room})` : '');
+  const withPlace = (src) => (placeTag(src) ? `${src.title} ${placeTag(src)}` : src.title);
+
   function describeFixed(f) {
     const days = WEEK_ORDER.filter((d) => f.days.includes(d)).map((d) => DOW[d]);
     const label = days.length === 7 ? '매일' : days.join('·') === '월·화·수·목·금' ? '평일' : `매주 ${days.join('·')}`;
@@ -222,7 +226,7 @@
     const fx = [...state.fixed].sort((a, b) => a.start.localeCompare(b.start));
     $('#side-fixed').innerHTML = fx.length
       ? fx.map((f) => `<button class="side-fx ${f.active === false ? 'off' : ''}" data-fixed="${esc(f.id)}" style="--c:${esc(catOf(f.cat).color)}">
-          <span class="dot"></span><span class="side-fx-text"><span class="side-fx-name">${esc(f.title)}</span><span class="side-fx-meta">${esc(describeFixed(f).replace(/ · \d\d\.\d\d\.\d\d.*$/, ''))}</span></span></button>`).join('')
+          <span class="dot"></span><span class="side-fx-text"><span class="side-fx-name">${esc(withPlace(f))}</span><span class="side-fx-meta">${esc(describeFixed(f).replace(/ · \d\d\.\d\d\.\d\d.*$/, ''))}</span></span></button>`).join('')
       : '<button class="side-fx empty" data-action="fixed">+ 매주 반복 일정 추가</button>';
   }
 
@@ -368,6 +372,24 @@
     scrollTop = null;
   }
 
+  /* 회의실 · 외부 입력 */
+  function setPlace(pre, room, external) {
+    $(`#${pre}-room`).value = external ? '' : room || '';
+    $(`#${pre}-room`).disabled = !!external;
+    $(`#${pre}-ext`).setAttribute('aria-pressed', String(!!external));
+  }
+  const getPlace = (pre) => {
+    const external = $(`#${pre}-ext`).getAttribute('aria-pressed') === 'true';
+    return { external, room: external ? '' : $(`#${pre}-room`).value.trim() };
+  };
+  ['ev', 'fx'].forEach((pre) => {
+    $(`#${pre}-ext`).addEventListener('click', () => {
+      const on = $(`#${pre}-ext`).getAttribute('aria-pressed') !== 'true';
+      setPlace(pre, $(`#${pre}-room`).value, on);
+      if (!on) $(`#${pre}-room`).focus();
+    });
+  });
+
   /* ========== 일정 편집 다이얼로그 ========== */
   const evDialog = $('#ev-dialog');
   let editing = null; // { id, occurrence }
@@ -394,6 +416,7 @@
     $('#ev-start').value = d.start || '09:00';
     $('#ev-end').value = d.end || '10:00';
     $('#ev-memo').value = d.memo || '';
+    setPlace('ev', d.room, d.external);
     $('#ev-repeat').value = d.repeat?.freq || 'none';
     $('#ev-until').value = d.repeat?.until || '';
     catPicker($('#ev-cats'), 'ev-cat', d.cat);
@@ -450,7 +473,7 @@
     const data = {
       title, date, allDay, start: allDay ? '' : start, end: allDay ? '' : end,
       cat: $('input[name="ev-cat"]:checked', evDialog)?.value || state.categories[0].id,
-      memo: $('#ev-memo').value.trim(), repeat: { freq, until },
+      memo: $('#ev-memo').value.trim(), repeat: { freq, until }, ...getPlace('ev'),
     };
     if (editing.id) {
       const ev = state.events.find((x) => x.id === editing.id);
@@ -501,6 +524,7 @@
     $('#fx-start').value = f ? f.start : '14:30';
     $('#fx-end').value = f ? f.end : '15:30';
     $('#fx-from').value = f ? f.from || '' : '';
+    setPlace('fx', f ? f.room : '', f ? f.external : false);
     $('#fx-until').value = f ? f.until || '' : '';
     catPicker($('#fx-cats'), 'fx-cat', f ? f.cat : (state.categories.find((c) => c.id === 'meeting') || state.categories[0]).id);
     renderFxDays();
@@ -519,7 +543,7 @@
       const c = catOf(f.cat);
       return `<li class="fx-item ${f.active === false ? 'inactive' : ''}" data-id="${esc(f.id)}" style="--c:${esc(c.color)}">
         <span class="fx-bar"></span>
-        <div class="fx-info"><div class="fx-name">${esc(f.title)}</div><div class="fx-meta">${esc(describeFixed(f))} · ${esc(c.name)}</div></div>
+        <div class="fx-info"><div class="fx-name">${esc(withPlace(f))}</div><div class="fx-meta">${esc(describeFixed(f))} · ${esc(c.name)}</div></div>
         <input type="checkbox" class="switch" data-toggle ${f.active === false ? '' : 'checked'} aria-label="사용">
         <button type="button" class="btn btn-ghost mini" data-edit>편집</button>
         <button type="button" class="btn btn-danger mini" data-remove>삭제</button>
@@ -559,7 +583,7 @@
     if (from && until) mark($('#fx-until'), until < from);
     if (bad) { toast(!fxDays.length ? '요일을 하나 이상 골라 주세요' : '입력값을 확인해 주세요'); return; }
 
-    const data = { title, days: [...fxDays].sort(), start, end, from, until, cat: $('input[name="fx-cat"]:checked', fxDialog)?.value || state.categories[0].id };
+    const data = { title, days: [...fxDays].sort(), start, end, from, until, cat: $('input[name="fx-cat"]:checked', fxDialog)?.value || state.categories[0].id, ...getPlace('fx') };
     if (fxEditing) {
       Object.assign(state.fixed.find((f) => f.id === fxEditing), data);
       toast('고정 일정을 수정했어요');
@@ -1142,7 +1166,7 @@
     hits = (state.page === 'notes' ? [...notes, ...hits] : [...hits, ...notes]).slice(0, 30);
     hitIdx = -1;
     results.innerHTML = hits.length
-      ? hits.map((h, i) => `<button class="sr-item" data-i="${i}" style="--c:${h.kind === 'note' ? 'var(--text-3)' : esc(catOf(h.ref.cat).color)}"><span class="dot ${h.kind === 'note' ? 'note-dot' : ''}"></span><span><div class="sr-title">${esc(h.ref.title)}</div><div class="sr-sub">${esc(h.sub)}</div></span></button>`).join('')
+      ? hits.map((h, i) => `<button class="sr-item" data-i="${i}" style="--c:${h.kind === 'note' ? 'var(--text-3)' : esc(catOf(h.ref.cat).color)}"><span class="dot ${h.kind === 'note' ? 'note-dot' : ''}"></span><span><div class="sr-title">${esc(h.kind === 'note' ? h.ref.title : withPlace(h.ref))}</div><div class="sr-sub">${esc(h.sub)}</div></span></button>`).join('')
       : '<div class="sr-empty">검색 결과가 없어요</div>';
     results.hidden = false;
   }

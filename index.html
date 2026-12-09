@@ -25,7 +25,7 @@
   <meta name="format-detection" content="telephone=no">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="styles.css?v=17">
+  <link rel="stylesheet" href="styles.css?v=18">
 </head>
 <body>
 <div class="app">
@@ -261,6 +261,12 @@
         <label class="field grow"><span>종료</span><input id="ev-end" type="time" class="input" step="300"></label>
       </div>
       <div class="field"><span>카테고리</span><div class="cat-picker" id="ev-cats"></div></div>
+      <div class="field"><span>회의실 · 장소</span>
+        <div class="place-row">
+          <input id="ev-room" class="input place-room" placeholder="회의실 번호 (예: 1)" maxlength="12" inputmode="numeric" autocomplete="off">
+          <button type="button" class="place-ext" id="ev-ext" aria-pressed="false">외부</button>
+        </div>
+      </div>
       <div class="row">
         <label class="field grow"><span>반복</span>
           <select id="ev-repeat" class="input">
@@ -293,6 +299,12 @@
           <label class="field grow"><span>종료</span><input id="fx-end" type="time" class="input" step="300" value="15:30"></label>
         </div>
         <div class="field"><span>카테고리</span><div class="cat-picker" id="fx-cats"></div></div>
+        <div class="field"><span>회의실 · 장소</span>
+          <div class="place-row">
+            <input id="fx-room" class="input place-room" placeholder="회의실 번호 (예: 1)" maxlength="12" inputmode="numeric" autocomplete="off">
+            <button type="button" class="place-ext" id="fx-ext" aria-pressed="false">외부</button>
+          </div>
+        </div>
         <div class="row">
           <label class="field grow"><span>적용 시작일 (선택)</span><input id="fx-from" type="date" class="input"></label>
           <label class="field grow"><span>적용 종료일 (선택)</span><input id="fx-until" type="date" class="input"></label>
@@ -320,7 +332,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="holidays.js?v=17"></script>
-  <script src="app.js?v=17"></script>
+  <script src="holidays.js?v=18"></script>
+  <script src="app.js?v=18"></script>
 </body>
 </html>
