@@ -1603,3 +1603,30 @@ body:has(.site-dragging) { cursor: grabbing; user-select: none; -webkit-user-sel
 .legend button.dim { opacity: 0.45; }
 .legend button.off { opacity: 1; }
 .legend button.off .dot { background: var(--c); box-shadow: none; }
+
+/* ===== 사이드바 폭 살짝 넓힘 ===== */
+@media (min-width: 641px) {
+  :root { --side-w: 264px; }
+  .app { grid-template-columns: var(--side-w) minmax(0, 1fr); }
+  .sidebar { padding: 28px 20px 18px; }
+}
+@media (min-width: 641px) and (max-width: 1000px) {
+  :root { --side-w: 224px; }
+  .sidebar { padding: 24px 14px 16px; }
+}
+
+/* ===== 사이드바 스크롤바: 마우스가 없으면 1초 뒤 서서히 사라짐 ===== */
+@property --sb-a { syntax: '<number>'; inherits: true; initial-value: 0; }
+.sidebar { --sb-a: 0; transition: --sb-a .7s ease; }
+.sidebar.show-scroll { --sb-a: 1; transition: --sb-a .15s ease; }
+.sidebar::-webkit-scrollbar { width: 8px; }
+.sidebar::-webkit-scrollbar-track { background: transparent; }
+.sidebar::-webkit-scrollbar-thumb {
+  border-radius: 8px; border: 2px solid transparent; background-clip: padding-box;
+  background-color: rgba(0, 0, 0, calc(0.28 * var(--sb-a)));
+}
+:root[data-theme="dark"] .sidebar::-webkit-scrollbar-thumb { background-color: rgba(255, 255, 255, calc(0.3 * var(--sb-a))); }
+@supports not selector(::-webkit-scrollbar) {
+  .sidebar { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+  .sidebar.show-scroll { scrollbar-color: rgba(128, 128, 128, 0.5) transparent; }
+}

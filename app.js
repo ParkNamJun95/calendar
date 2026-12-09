@@ -1482,6 +1482,18 @@
   });
   syncThemeButton();
 
+  /* ========== 사이드바 스크롤바: 마우스가 1초 이상 없으면 숨김 ========== */
+  (function sidebarScrollbar() {
+    const sb = $('#sidebar');
+    let t = null;
+    const show = () => { clearTimeout(t); sb.classList.add('show-scroll'); };
+    const hideLater = () => { clearTimeout(t); t = setTimeout(() => sb.classList.remove('show-scroll'), 1000); };
+    sb.addEventListener('mouseenter', show);
+    sb.addEventListener('mousemove', show);
+    sb.addEventListener('mouseleave', hideLater);
+    sb.addEventListener('scroll', () => { show(); if (!sb.matches(':hover')) hideLater(); }, { passive: true });
+  })();
+
   /* ========== 강아지 동작 로테이션 (5초마다) ========== */
   (function pupActions() {
     const row = $('.side-day-row');
