@@ -25,7 +25,7 @@
   <meta name="format-detection" content="telephone=no">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="styles.css?v=31">
+  <link rel="stylesheet" href="styles.css?v=34">
 </head>
 <body>
 <div class="app">
@@ -37,7 +37,7 @@
         <!-- 빼꼼 쳐다보는 강아지 (사용자 캐릭터 원본 그림 + 표정/동작 레이어) -->
         <div class="peek" aria-hidden="true">
           <div class="pup-stage">
-            <img class="pup-img" src="pup-peek.png?v=31" alt="" draggable="false">
+            <img class="pup-img" src="pup-peek.png?v=34" alt="" draggable="false">
             <svg class="pup-face" viewBox="0 0 364 340" aria-hidden="true">
               <!-- 웃는 얼굴 -->
               <g class="f-smile">
@@ -168,12 +168,21 @@
     <!-- 캘린더 -->
     <main class="page" id="page-calendar">
       <section class="hero">
-        <div class="date-pill-wrap">
-          <button class="date-pill" id="date-pill" title="날짜 선택">
-            <span id="title"></span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        <div class="cal-nav">
+          <button class="today-btn" id="today">오늘</button>
+          <button class="arrow-btn" id="prev" aria-label="이전">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
           </button>
-          <input type="date" id="date-jump" class="date-jump" tabindex="-1" aria-label="이동할 날짜">
+          <button class="arrow-btn" id="next" aria-label="다음">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+          <div class="date-pill-wrap">
+            <button class="date-title" id="date-pill" title="날짜 선택">
+              <span id="title"></span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <input type="date" id="date-jump" class="date-jump" tabindex="-1" aria-label="이동할 날짜">
+          </div>
         </div>
         <div class="toolbar">
           <div class="segmented" role="tablist" id="views">
@@ -181,17 +190,8 @@
             <button role="tab" data-view="week">주</button>
             <button role="tab" data-view="day">일</button>
           </div>
-          <div class="pager">
-            <button class="round-btn" id="prev" aria-label="이전">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
-            </button>
-            <button class="btn btn-ghost" id="today">오늘</button>
-            <button class="round-btn" id="next" aria-label="다음">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-            </button>
-          </div>
         </div>
-        <div class="legend" id="legend"></div>
+      <div class="legend" id="legend"></div>
       </section>
 
       <section class="board" id="view"></section>
@@ -378,7 +378,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="holidays.js?v=31"></script>
-  <script src="app.js?v=31"></script>
+  <script src="holidays.js?v=34"></script>
+  <script src="app.js?v=34"></script>
 </body>
 </html>
