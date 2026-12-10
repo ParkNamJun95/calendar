@@ -1687,3 +1687,38 @@ body:has(.site-dragging) { cursor: grabbing; user-select: none; -webkit-user-sel
 }
 /* 공휴일 이름 가운데 정렬 */
 .hol-chip { text-align: center; }
+
+/* ===== 강아지 효과 글자/하트: 항상 캐릭터 오른쪽에 붙게 ===== */
+.peek-wrap { position: relative; flex: none; display: flex; align-items: flex-end; }
+.side-day-row .pup-fx { position: absolute; inset: 0; width: auto; height: auto; }
+.fx-bubble { left: calc(100% + 2px) !important; right: auto !important; top: 10px !important; font-size: 14px; }
+.fx-heart { left: calc(100% - 12px) !important; right: auto !important; top: 8px !important; }
+.act-heart .fx-heart.h2 { left: calc(100% - 2px) !important; }
+.act-heart .fx-heart.h3 { left: calc(100% - 22px) !important; }
+.side-day { flex: none; }
+.side-today { overflow: visible; }
+@media (min-width: 641px) and (max-width: 1000px) {
+  .fx-bubble { font-size: 12.5px; }
+}
+
+/* 화이팅 글자: 주먹과도 떨어지게 */
+.fx-bubble { left: calc(100% + 12px) !important; }
+
+/* ===== 메모 순서 바꾸기 ===== */
+.note-item { display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 6px; align-items: center; padding-left: 4px; }
+.note-item > .ni-title, .note-item > .ni-meta { grid-column: 2; }
+.note-handle {
+  grid-row: 1 / span 2; width: 22px; height: 34px; display: grid; place-items: center; border-radius: 6px;
+  color: var(--text-3); cursor: grab; touch-action: none; opacity: 0; transition: opacity .15s, background .15s;
+}
+.note-handle svg { width: 15px; height: 15px; stroke-width: 2.2; }
+.note-item:hover .note-handle, .note-item.active .note-handle { opacity: 1; }
+.note-handle:hover { background: var(--fill); color: var(--text); }
+@media (hover: none) { .note-handle { opacity: 0.7; } }
+.note-item.note-dragging {
+  position: relative; z-index: 5; transform: translateY(var(--drag-y, 0)) scale(1.02); transition: none;
+  background: var(--glass-strong); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 0.5px var(--glass-edge), 0 12px 28px rgba(0, 0, 0, 0.16);
+}
+.note-item.note-dragging::before, .note-item.note-dragging + .note-item::before { display: none; }
+.note-item.note-dragging .note-handle { opacity: 1; cursor: grabbing; }
+body:has(.note-dragging) { cursor: grabbing; user-select: none; -webkit-user-select: none; }

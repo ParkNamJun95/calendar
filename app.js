@@ -67,7 +67,7 @@
 
   /* ---------- 기기 연동: 항목별 변경 시각(_u)과 삭제 기록(_tomb) ---------- */
   const COLLS = ['events', 'fixed', 'notes', 'sites', 'categories'];
-  const ORDERED = ['sites', 'categories']; // 순서가 의미 있는 목록
+  const ORDERED = ['sites', 'categories', 'notes']; // 순서가 의미 있는 목록
   let lastSnap = null;
   const itemKey = (it) => { const { _u, ...rest } = it; return JSON.stringify(rest); };
   function snapshot(st) {
@@ -129,6 +129,8 @@
   }
 
   let state = load();
+  // 예전 메모(순서 정보 없음)는 최근 수정 순으로 한 번 정렬
+  if (state.notes.some((n) => n._o == null)) state.notes.sort((a, b) => (b.updated || 0) - (a.updated || 0));
   lastSnap = snapshot(state);
   let cursor = parse(today());
   let scrollTop = null; // 시간표 스크롤 위치 유지
@@ -1162,7 +1164,7 @@
   /* ========== 메모 ========== */
   let currentNote = null;
   let noteTimer;
-  const sortedNotes = () => [...state.notes].sort((a, b) => b.updated - a.updated);
+  const sortedNotes = () => [...state.notes]; // 사용자가 정한 순서 그대로
   const noteById = (id) => state.notes.find((n) => n.id === id);
   function noteTitle(n) {
     return n.title.trim() || n.body.trim().split('\n')[0].slice(0, 60) || '새 메모';
@@ -1188,6 +1190,7 @@
     $('#note-total').textContent = list.length ? `${list.length}개` : '';
     $('#note-list').innerHTML = list.length
       ? list.map((n) => `<li class="note-item ${n.id === currentNote ? 'active' : ''}" data-note="${esc(n.id)}">
+          <span class="note-handle" data-note-handle aria-label="끌어서 순서 바꾸기" title="끌어서 순서 바꾸기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span>
           <div class="ni-title">${esc(noteTitle(n))}</div>
           <div class="ni-meta"><span class="ni-date">${noteDate(n.updated)}</span><span class="ni-preview">${esc(notePreview(n))}</span></div>
         </li>`).join('')
@@ -1218,7 +1221,7 @@
     if (state.page !== 'notes') setPage('notes');
     cleanupEmptyNotes();
     const n = { id: uid(), title: '', body: '', created: Date.now(), updated: Date.now() };
-    state.notes.push(n);
+    state.notes.unshift(n);
     save();
     openNote(n.id);
     $('#note-title').focus();
@@ -1240,7 +1243,51 @@
   $('#note-title').addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); const b = $('#note-body'); b.focus(); b.setSelectionRange(0, 0); }
   });
+  /* 메모 순서 바꾸기: ≡ 손잡이를 끌기 (마우스·터치) */
+  let noteDrag = null, noteDragEnded = false;
+  $('#note-list').addEventListener('pointerdown', (e) => {
+    const h = e.target.closest('[data-note-handle]');
+    if (!h) return;
+    e.preventDefault();
+    const item = h.closest('.note-item');
+    const r = item.getBoundingClientRect();
+    noteDrag = { item, list: item.parentElement, offset: e.clientY - r.top };
+    item.classList.add('note-dragging');
+    h.setPointerCapture?.(e.pointerId);
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (!noteDrag) return;
+    e.preventDefault();
+    const { item, list } = noteDrag;
+    const y = e.clientY;
+    const sibs = [...list.querySelectorAll('.note-item')].filter((x) => x !== item);
+    let before = null;
+    for (const sb of sibs) { const rr = sb.getBoundingClientRect(); if (y < rr.top + rr.height / 2) { before = sb; break; } }
+    if (before) { if (item.nextElementSibling !== before) list.insertBefore(item, before); }
+    else if (list.lastElementChild !== item) list.appendChild(item);
+    const now = item.getBoundingClientRect();
+    const cur = parseFloat(item.style.getPropertyValue('--drag-y')) || 0;
+    item.style.setProperty('--drag-y', `${y - noteDrag.offset - (now.top - cur)}px`);
+    // 목록 위·아래 끝에서 자동 스크롤
+    const lr = list.getBoundingClientRect();
+    if (y < lr.top + 30) list.scrollTop -= 10; else if (y > lr.bottom - 30) list.scrollTop += 10;
+  });
+  const endNoteDrag = () => {
+    if (!noteDrag) return;
+    const { item, list } = noteDrag;
+    item.classList.remove('note-dragging');
+    item.style.removeProperty('--drag-y');
+    const order = [...list.querySelectorAll('.note-item')].map((x) => x.dataset.note);
+    const before = state.notes.map((n) => n.id).join();
+    state.notes.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+    noteDrag = null; noteDragEnded = true; setTimeout(() => (noteDragEnded = false), 50);
+    if (state.notes.map((n) => n.id).join() !== before) { save(); renderNoteList(); }
+  };
+  document.addEventListener('pointerup', endNoteDrag);
+  document.addEventListener('pointercancel', endNoteDrag);
+
   $('#note-list').addEventListener('click', (e) => {
+    if (e.target.closest('[data-note-handle]') || noteDragEnded) return;
     const li = e.target.closest('[data-note]');
     if (li) openNote(li.dataset.note);
   });
