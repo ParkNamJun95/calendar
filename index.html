@@ -25,7 +25,7 @@
   <meta name="format-detection" content="telephone=no">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="styles.css?v=52">
+  <link rel="stylesheet" href="styles.css?v=53">
 </head>
 <body>
 <div class="app">
@@ -38,7 +38,7 @@
         <div class="peek-wrap">
         <div class="peek" aria-hidden="true">
           <div class="pup-stage">
-            <img class="pup-img" src="pup-peek.png?v=52" alt="" draggable="false">
+            <img class="pup-img" src="pup-peek.png?v=53" alt="" draggable="false">
             <svg class="pup-face" viewBox="0 0 364 340" aria-hidden="true">
               <!-- 웃는 얼굴 -->
               <g class="f-smile">
@@ -98,6 +98,10 @@
       <button class="side-link" data-page="calendar">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
         캘린더
+      </button>
+      <button class="side-link" data-page="ai">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.6L18 9.4l-4.2 1.8L12 16l-1.8-4.8L6 9.4l4.2-1.8z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>
+        AI
       </button>
       <button class="side-link" data-page="notes">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
@@ -233,6 +237,23 @@
       </div>
     </main>
 
+    <!-- AI 프로젝트 지도 -->
+    <main class="page ai-page" id="page-ai" hidden>
+      <section class="ai-head">
+        <div class="ai-goal-wrap" id="ai-goal-wrap">
+          <span class="ai-kicker">AI 프로젝트</span>
+          <h1 id="ai-goal"></h1>
+          <p id="ai-goal-sub"></p>
+        </div>
+        <div class="ai-head-right">
+          <div class="ai-progress" id="ai-progress"></div>
+          <button class="btn btn-secondary" id="ai-edit">편집</button>
+        </div>
+      </section>
+      <div class="ai-board" id="ai-board"></div>
+      <p class="ai-hint">항목을 누르면 연결해 둔 페이지가 새 탭으로 열려요. <b>편집</b>에서 단계·항목·링크를 바꿀 수 있어요.</p>
+    </main>
+
     <!-- 자주 가는 사이트 (모바일) -->
     <main class="page sites-page" id="page-sites" hidden>
       <section class="sites-card">
@@ -297,11 +318,39 @@
   </form>
 </dialog>
 
+
+<!-- AI 항목/단계 편집 -->
+<dialog class="sheet sheet-small" id="ai-dialog">
+  <form method="dialog" id="ai-form" novalidate>
+    <header class="sheet-head"><h2 id="ai-heading">항목</h2></header>
+    <label class="field"><span>이름</span><input id="ai-title" class="input input-lg" maxlength="80" autocomplete="off"></label>
+    <label class="field"><span>설명 (선택)</span><input id="ai-desc" class="input" maxlength="160" autocomplete="off"></label>
+    <div class="field ai-only-node"><span>상태</span>
+      <div class="segmented ai-status" id="ai-status">
+        <button type="button" data-st="todo">예정</button><button type="button" data-st="doing">진행 중</button><button type="button" data-st="done">완료</button>
+      </div>
+    </div>
+    <label class="field ai-only-node"><span>이동할 페이지 링크 (선택)</span><input id="ai-url" class="input" type="url" inputmode="url" placeholder="예: claude.ai/project/..." autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <label class="field ai-only-node"><span>도구 태그 (쉼표로 구분, 선택)</span><input id="ai-tags" class="input" placeholder="예: Claude, Claude 듀엣" autocomplete="off"></label>
+    <label class="field ai-only-node"><span>단계</span><select id="ai-stage-sel" class="input"></select></label>
+    <footer class="sheet-foot">
+      <button type="button" class="btn btn-danger" id="ai-delete" hidden>삭제</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn btn-secondary" id="ai-cancel">취소</button>
+      <button type="submit" class="btn btn-primary">저장</button>
+    </footer>
+  </form>
+</dialog>
+
 <!-- 모바일 하단 탭 -->
 <nav class="tabbar" aria-label="메뉴">
   <button data-page="calendar">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
     <span>캘린더</span>
+  </button>
+  <button data-page="ai">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.6L18 9.4l-4.2 1.8L12 16l-1.8-4.8L6 9.4l4.2-1.8z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>
+    <span>AI</span>
   </button>
   <button data-page="notes">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
@@ -418,7 +467,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="holidays.js?v=52"></script>
-  <script src="app.js?v=52"></script>
+  <script src="holidays.js?v=53"></script>
+  <script src="app.js?v=53"></script>
 </body>
 </html>

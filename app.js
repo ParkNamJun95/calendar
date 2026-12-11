@@ -34,7 +34,7 @@
   ];
 
   function blank() {
-    return { categories: clone(DEFAULT_CATS), events: [], fixed: [], notes: [], sites: [], hidden: [], filter: [], view: 'month', page: 'calendar', _tomb: {} };
+    return { categories: clone(DEFAULT_CATS), events: [], fixed: [], notes: [], sites: [], aiStages: [], aiNodes: [], hidden: [], filter: [], view: 'month', page: 'calendar', _tomb: {} };
   }
   function normalize(s) {
     const b = blank();
@@ -47,8 +47,10 @@
       filter: Array.isArray(s.filter) ? s.filter : [],
       view: ['month', 'week', 'day'].includes(s.view) ? s.view : 'month',
       notes: Array.isArray(s.notes) ? s.notes : [],
+      aiStages: Array.isArray(s.aiStages) ? s.aiStages : [],
+      aiNodes: Array.isArray(s.aiNodes) ? s.aiNodes : [],
       sites: Array.isArray(s.sites) ? s.sites : [],
-      page: ['notes', 'sites'].includes(s.page) ? s.page : 'calendar',
+      page: ['notes', 'sites', 'ai'].includes(s.page) ? s.page : 'calendar',
       _tomb: s._tomb && typeof s._tomb === 'object' ? s._tomb : {},
     };
   }
@@ -66,8 +68,8 @@
   }
 
   /* ---------- 기기 연동: 항목별 변경 시각(_u)과 삭제 기록(_tomb) ---------- */
-  const COLLS = ['events', 'fixed', 'notes', 'sites', 'categories'];
-  const ORDERED = ['sites', 'categories', 'notes']; // 순서가 의미 있는 목록
+  const COLLS = ['events', 'fixed', 'notes', 'sites', 'categories', 'aiStages', 'aiNodes'];
+  const ORDERED = ['sites', 'categories', 'notes', 'aiStages', 'aiNodes']; // 순서가 의미 있는 목록
   let lastSnap = null;
   const itemKey = (it) => { const { _u, ...rest } = it; return JSON.stringify(rest); };
   function snapshot(st) {
@@ -1144,12 +1146,16 @@
     $('#page-calendar').hidden = p !== 'calendar';
     $('#page-notes').hidden = p !== 'notes';
     $('#page-sites').hidden = p !== 'sites';
+    $('#page-ai').hidden = p !== 'ai';
     $('#cal-actions').hidden = p !== 'calendar';
     $('#note-actions').hidden = p !== 'notes';
     if (p === 'sites' && !isMobile()) { setPage('calendar'); return; }
     if (p === 'notes') {
       if (!isMobile() && !state.notes.some((n) => n.id === currentNote)) currentNote = sortedNotes()[0]?.id || null;
       renderNotes(true);
+    } else if (p === 'ai') {
+      document.body.classList.remove('note-open');
+      renderAI();
     } else if (p === 'sites') {
       document.body.classList.remove('note-open');
       renderSites();
@@ -1412,7 +1418,7 @@
     }
     if (document.querySelector('dialog[open]') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
     const k = e.key.toLowerCase();
-    if (state.page === 'sites') return;
+    if (state.page === 'sites' || state.page === 'ai') return;
     if (state.page === 'notes' && !['n', '/'].includes(k)) return;
     if (e.key === 'ArrowLeft') shift(-1);
     else if (e.key === 'ArrowRight') shift(1);
@@ -1585,6 +1591,147 @@
     toast(editingSite ? '사이트를 수정했어요' : '사이트를 추가했어요');
   });
 
+  /* ========== AI 프로젝트 지도 ========== */
+  const AI_STATUS = { todo: '예정', doing: '진행 중', done: '완료' };
+  let aiEditing = false;
+  const aiGoal = () => state.aiStages.find((x) => x.goal);
+  const aiStagesList = () => state.aiStages.filter((x) => !x.goal);
+  function renderAI() {
+    const goal = aiGoal();
+    $('#ai-goal').textContent = goal ? goal.title : '나의 프로젝트';
+    $('#ai-goal-sub').textContent = goal && goal.desc ? goal.desc : '';
+    $('#ai-edit').textContent = aiEditing ? '완료' : '편집';
+    $('#ai-edit').classList.toggle('btn-primary', aiEditing);
+    $('#ai-edit').classList.toggle('btn-secondary', !aiEditing);
+    $('#page-ai').classList.toggle('ai-editing', aiEditing);
+    const stages = aiStagesList();
+    const all = state.aiNodes;
+    const done = all.filter((n) => n.status === 'done').length;
+    $('#ai-progress').innerHTML = all.length
+      ? `<span class="ai-bar"><span style="width:${Math.round((done / all.length) * 100)}%"></span></span><span>${done} / ${all.length} 완료</span>` : '';
+    if (!stages.length) {
+      $('#ai-board').innerHTML = `<div class="ai-empty"><p>아직 프로젝트 단계가 없어요.</p><button class="btn btn-primary" data-ai-add-stage>+ 첫 단계 만들기</button></div>`;
+      return;
+    }
+    $('#ai-board').innerHTML = stages.map((st, si) => {
+      const nodes = all.filter((n) => n.stage === st.id);
+      const d = nodes.filter((n) => n.status === 'done').length;
+      const state_ = nodes.some((n) => n.status === 'doing') ? 'doing' : nodes.length && d === nodes.length ? 'done' : 'todo';
+      return `<section class="ai-stage s-${state_}" data-stage="${esc(st.id)}">
+        <header class="ai-stage-head" ${aiEditing ? `data-ai-stage-edit="${esc(st.id)}"` : ''}>
+          <span class="ai-step">${si + 1}</span>
+          <div class="ai-stage-text"><h3>${esc(st.title)}</h3>${st.desc ? `<p>${esc(st.desc)}</p>` : ''}</div>
+          ${nodes.length ? `<span class="ai-count">${d}/${nodes.length}</span>` : ''}
+        </header>
+        <div class="ai-nodes">
+          ${nodes.map((n) => `<a class="ai-node st-${n.status || 'todo'} ${n.url ? 'has-link' : ''}" data-ai-node="${esc(n.id)}" ${n.url && !aiEditing ? `href="${esc(n.url)}" target="_blank" rel="noopener noreferrer"` : 'href="#"'}>
+              <span class="ai-dot"></span>
+              <span class="ai-node-text"><span class="ai-node-title">${esc(n.title)}</span>${n.desc ? `<span class="ai-node-desc">${esc(n.desc)}</span>` : ''}
+                <span class="ai-node-meta"><span class="ai-badge">${AI_STATUS[n.status || 'todo']}</span>${(n.tags || []).map((t) => `<span class="ai-tag">${esc(t)}</span>`).join('')}</span></span>
+              ${n.url ? '<svg class="ai-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>' : ''}
+            </a>`).join('')}
+          ${aiEditing ? `<button class="ai-add-node" data-ai-add-node="${esc(st.id)}">+ 항목 추가</button>` : ''}
+        </div>
+      </section>`;
+    }).join('<div class="ai-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>')
+      + (aiEditing ? '<button class="ai-add-stage" data-ai-add-stage>+ 단계 추가</button>' : '');
+  }
+  const aiDialog = $('#ai-dialog');
+  let aiEdit = null; // { kind: 'node'|'stage'|'goal', id, stage }
+  function openAIDialog(kind, id, stageId) {
+    aiEdit = { kind, id, stage: stageId };
+    const src = kind === 'node' ? state.aiNodes.find((x) => x.id === id) : state.aiStages.find((x) => x.id === id);
+    $('#ai-heading').textContent = { node: src ? '항목 편집' : '항목 추가', stage: src ? '단계 편집' : '단계 추가', goal: '프로젝트 이름' }[kind];
+    $('#ai-title').value = src ? src.title : '';
+    $('#ai-desc').value = src ? src.desc || '' : '';
+    $('#ai-url').value = src ? src.url || '' : '';
+    $('#ai-tags').value = src && src.tags ? src.tags.join(', ') : '';
+    $$('#ai-status button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.st === ((src && src.status) || 'todo'))));
+    $('#ai-stage-sel').innerHTML = aiStagesList().map((st) => `<option value="${esc(st.id)}" ${st.id === (src ? src.stage : stageId) ? 'selected' : ''}>${esc(st.title)}</option>`).join('');
+    $$('.ai-only-node', aiDialog).forEach((x) => (x.hidden = kind !== 'node'));
+    $('#ai-delete').hidden = !src || kind === 'goal';
+    $('#ai-title').classList.remove('invalid');
+    aiDialog.showModal();
+    setTimeout(() => $('#ai-title').focus(), 30);
+  }
+  $('#ai-status').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-st]'); if (!b) return;
+    $$('#ai-status button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  });
+  $('#ai-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const title = $('#ai-title').value.trim();
+    if (!title) { $('#ai-title').classList.add('invalid'); return; }
+    const desc = $('#ai-desc').value.trim();
+    const { kind, id } = aiEdit;
+    if (kind === 'node') {
+      let url = $('#ai-url').value.trim();
+      if (url && !/^[a-z][a-z0-9+.-]*:/i.test(url)) url = 'https://' + url;
+      const data = { title, desc, url, stage: $('#ai-stage-sel').value,
+        status: $('#ai-status [aria-pressed="true"]')?.dataset.st || 'todo',
+        tags: $('#ai-tags').value.split(',').map((t) => t.trim()).filter(Boolean) };
+      if (id) Object.assign(state.aiNodes.find((x) => x.id === id), data);
+      else state.aiNodes.push({ id: uid(), ...data });
+    } else if (kind === 'goal') {
+      const g = aiGoal();
+      if (g) Object.assign(g, { title, desc }); else state.aiStages.unshift({ id: uid(), goal: true, title, desc });
+    } else {
+      if (id) Object.assign(state.aiStages.find((x) => x.id === id), { title, desc });
+      else state.aiStages.push({ id: uid(), title, desc });
+    }
+    save(); aiDialog.close(); renderAI();
+  });
+  $('#ai-delete').addEventListener('click', () => {
+    const { kind, id } = aiEdit;
+    const backup = { s: clone(state.aiStages), n: clone(state.aiNodes) };
+    if (kind === 'node') state.aiNodes = state.aiNodes.filter((x) => x.id !== id);
+    else { state.aiStages = state.aiStages.filter((x) => x.id !== id); state.aiNodes = state.aiNodes.filter((x) => x.stage !== id); }
+    save(); aiDialog.close(); renderAI();
+    toast('삭제했어요', () => { state.aiStages = backup.s; state.aiNodes = backup.n; save(); renderAI(); });
+  });
+  $('#ai-cancel').addEventListener('click', () => aiDialog.close());
+  aiDialog.addEventListener('click', (e) => { if (e.target === aiDialog) aiDialog.close(); });
+  $('#ai-edit').addEventListener('click', () => { aiEditing = !aiEditing; renderAI(); });
+  $('#ai-goal-wrap').addEventListener('click', () => { if (aiEditing) openAIDialog('goal', aiGoal()?.id); });
+  $('#page-ai').addEventListener('click', (e) => {
+    if (e.target.closest('[data-ai-add-stage]')) { openAIDialog('stage'); return; }
+    const an = e.target.closest('[data-ai-add-node]'); if (an) { openAIDialog('node', null, an.dataset.aiAddNode); return; }
+    const se = e.target.closest('[data-ai-stage-edit]'); if (se) { openAIDialog('stage', se.dataset.aiStageEdit); return; }
+    const node = e.target.closest('[data-ai-node]');
+    if (node) {
+      const n = state.aiNodes.find((x) => x.id === node.dataset.aiNode);
+      if (aiEditing || !n.url) { e.preventDefault(); openAIDialog('node', n.id); }
+    }
+  });
+
+  // 개인용 불러오기 링크(#ai=...)로 프로젝트 지도 넣기 — 내용은 코드에 없고 이 기기에만 저장
+  function importAIFromHash() {
+    const m = location.hash.match(/ai=([A-Za-z0-9_-]+)/);
+    if (!m) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    let plan;
+    try {
+      const b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+      const bin = atob(b64 + '==='.slice((b64.length + 3) % 4));
+      plan = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
+    } catch { toast('불러오기 링크를 읽지 못했어요'); return; }
+    setTimeout(() => {
+      if (!confirm(`'${plan.goal || 'AI 프로젝트'}' 지도를 불러올까요?` + (state.aiStages.length ? '\n지금 있는 AI 페이지 내용은 바뀌어요.' : ''))) return;
+      const stages = [{ id: uid(), goal: true, title: plan.goal || '나의 프로젝트', desc: plan.desc || '' }];
+      const nodes = [];
+      for (const st of plan.stages || []) {
+        const sid = uid();
+        stages.push({ id: sid, title: st.title, desc: st.desc || '' });
+        for (const n of st.nodes || []) nodes.push({ id: uid(), stage: sid, title: n.title, desc: n.desc || '', status: n.status || 'todo', url: n.url || '', tags: n.tags || [] });
+      }
+      state.aiStages = stages; state.aiNodes = nodes;
+      save(); setPage('ai');
+      toast('프로젝트 지도를 불러왔어요');
+    }, 300);
+  }
+  window.addEventListener('hashchange', importAIFromHash);
+  importAIFromHash();
+
   /* ========== 다크 / 라이트 모드 ========== */
   function syncThemeButton() {
     const dark = document.documentElement.dataset.theme === 'dark';
@@ -1666,7 +1813,7 @@
     if (JSON.stringify(syncPayload(state)) === before) return;
     if (!state.notes.some((n) => n.id === currentNote)) currentNote = null;
     const editingNote = document.activeElement?.closest?.('.note-editor');
-    if (state.page === 'notes') renderNotes(!editingNote); else render();
+    if (state.page === 'notes') renderNotes(!editingNote); else if (state.page === 'ai') renderAI(); else render();
     renderSidebar();
   }
 
