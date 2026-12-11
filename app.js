@@ -1198,7 +1198,7 @@
       ? list.map((n) => `<li class="note-item ${n.id === currentNote ? 'active' : ''}" data-note="${esc(n.id)}">
           <span class="note-handle" data-note-handle aria-label="끌어서 순서 바꾸기" title="끌어서 순서 바꾸기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span>
           <div class="ni-title">${esc(noteTitle(n))}</div>
-          <div class="ni-meta"><span class="ni-date">${noteDate(n.updated)}</span><span class="ni-preview">${esc(notePreview(n))}</span></div>
+          <div class="ni-meta"><span class="ni-date">${noteDate(n.updated)}</span>${(n.files || []).length ? `<span class="ni-clip">📎 ${n.files.length}</span>` : ''}<span class="ni-preview">${esc(notePreview(n))}</span></div>
         </li>`).join('')
       : '<li class="note-none">아직 메모가 없어요.<br>오른쪽 위 <b>새 메모</b>로 시작해 보세요.</li>';
     $('#note-count').textContent = state.notes.length || '';
@@ -1209,6 +1209,7 @@
     $('#note-empty').hidden = !!n;
     $('#note-empty-text').textContent = state.notes.length ? '왼쪽에서 메모를 고르거나 새로 써 보세요' : '메모가 없어요';
     $$('#note-title, #note-body, .note-toolbar').forEach((el) => (el.hidden = !n));
+    renderNoteFiles();
     if (n && fillEditor) {
       $('#note-title').value = n.title;
       $('#note-body').value = n.body;
@@ -1303,6 +1304,136 @@
     currentNote = isMobile() ? null : currentNote;
     renderNotes(false);
   });
+  /* ---------- 메모 첨부파일 (기기 저장 + 연동 시 서버) ---------- */
+  const FileStore = (() => {
+    let dbp = null;
+    const db = () => dbp || (dbp = new Promise((res, rej) => {
+      const r = indexedDB.open('calendar-files', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('files');
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    }));
+    const tx = async (mode, fn) => { const d = await db(); return new Promise((res, rej) => { const t = d.transaction('files', mode); const req = fn(t.objectStore('files')); t.oncomplete = () => res(req && req.result); t.onerror = () => rej(t.error); }); };
+    return {
+      get: (id) => tx('readonly', (st) => st.get(id)).catch(() => null),
+      put: (id, blob) => tx('readwrite', (st) => st.put(blob, id)).catch(() => null),
+      del: (id) => tx('readwrite', (st) => st.delete(id)).catch(() => null),
+    };
+  })();
+  const MAX_FILE = 20 * 1024 * 1024;
+  const fileUrl = (id) => `/api/file/${Sync.code}/${id}`;
+  const sizeText = (b) => b < 1024 ? `${b}B` : b < 1048576 ? `${(b / 1024).toFixed(0)}KB` : `${(b / 1048576).toFixed(1)}MB`;
+  const objUrls = new Map();
+  async function getBlob(f) {
+    let blob = await FileStore.get(f.id);
+    if (!blob && Sync.code && f.remote) {
+      try {
+        const r = await fetch(fileUrl(f.id));
+        if (r.ok) { blob = await r.blob(); await FileStore.put(f.id, blob); }
+      } catch {}
+    }
+    return blob || null;
+  }
+  async function blobUrl(f) {
+    if (objUrls.has(f.id)) return objUrls.get(f.id);
+    const b = await getBlob(f);
+    if (!b) return null;
+    const u = URL.createObjectURL(b); objUrls.set(f.id, u); return u;
+  }
+  async function uploadFile(f) {
+    if (!Sync.code || f.remote) return;
+    const blob = await FileStore.get(f.id);
+    if (!blob) return;
+    try {
+      const r = await fetch(fileUrl(f.id), { method: 'PUT', headers: { 'content-type': f.type || 'application/octet-stream' }, body: blob });
+      if (r.ok) {
+        for (const n of state.notes) for (const x of (n.files || [])) if (x.id === f.id) x.remote = true;
+        save();
+        if (state.page === 'notes') renderNoteFiles();
+      }
+    } catch {}
+  }
+  function uploadPendingFiles() {
+    if (!Sync.code) return;
+    for (const n of state.notes) for (const f of (n.files || [])) if (!f.remote) uploadFile(f);
+  }
+  async function attachFiles(list) {
+    const n = noteById(currentNote);
+    if (!n || !list || !list.length) return;
+    let skipped = 0;
+    for (const file of list) {
+      if (file.size > MAX_FILE) { skipped++; continue; }
+      const id = uid().toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 24);
+      await FileStore.put(id, file);
+      const name = file.name || `이미지_${fmt(new Date())}.${(file.type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`;
+      n.files = [...(n.files || []), { id, name, type: file.type || '', size: file.size, remote: false }];
+    }
+    n.updated = Date.now();
+    save(); renderNoteList(); renderNoteFiles();
+    if (skipped) toast(`20MB가 넘는 파일 ${skipped}개는 첨부하지 않았어요`);
+    uploadPendingFiles();
+  }
+  async function renderNoteFiles() {
+    const box = $('#note-files');
+    const n = noteById(currentNote);
+    const files = (n && n.files) || [];
+    box.hidden = !files.length;
+    box.innerHTML = files.map((f) => {
+      const img = (f.type || '').startsWith('image/');
+      return `<div class="nf ${img ? 'nf-img' : ''}" data-file="${esc(f.id)}" title="${esc(f.name)}">
+        ${img ? `<span class="nf-thumb"><img alt=""></span>` : `<span class="nf-icon">${esc((f.name.split('.').pop() || 'FILE').slice(0, 4).toUpperCase())}</span>`}
+        <span class="nf-text"><span class="nf-name">${esc(f.name)}</span><span class="nf-size">${sizeText(f.size || 0)}${!f.remote && Sync.code ? ' · 올리는 중' : ''}</span></span>
+        <button class="nf-del" data-file-del="${esc(f.id)}" aria-label="첨부 삭제"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>`;
+    }).join('');
+    for (const f of files) {
+      if (!(f.type || '').startsWith('image/')) continue;
+      const u = await blobUrl(f);
+      const im = $(`.nf[data-file="${CSS.escape(f.id)}"] img`, box);
+      if (im) { if (u) im.src = u; else im.closest('.nf-thumb').classList.add('missing'); }
+    }
+  }
+  $('#note-attach').addEventListener('click', () => $('#note-file').click());
+  $('#note-file').addEventListener('change', (e) => { attachFiles([...e.target.files]); e.target.value = ''; });
+  $('#note-files').addEventListener('click', async (e) => {
+    const del = e.target.closest('[data-file-del]');
+    const n = noteById(currentNote);
+    if (!n) return;
+    if (del) {
+      const id = del.dataset.fileDel;
+      const f = (n.files || []).find((x) => x.id === id);
+      n.files = n.files.filter((x) => x.id !== id);
+      n.updated = Date.now();
+      save(); renderNoteList(); renderNoteFiles();
+      FileStore.del(id);
+      if (Sync.code && f && f.remote) fetch(fileUrl(id), { method: 'DELETE' }).catch(() => {});
+      toast('첨부파일을 지웠어요');
+      return;
+    }
+    const item = e.target.closest('[data-file]');
+    if (!item) return;
+    const f = (n.files || []).find((x) => x.id === item.dataset.file);
+    const u = await blobUrl(f);
+    if (!u) { toast(Sync.code ? '파일을 불러오지 못했어요' : '이 기기에는 파일이 없어요. 기기 연동을 켜면 다른 기기에서도 열려요'); return; }
+    const a = Object.assign(document.createElement('a'), { href: u, target: '_blank', rel: 'noopener' });
+    if (!/^(image|video|audio|text)\/|pdf/.test(f.type || '')) a.download = f.name;
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+  // 끌어다 놓기 · 붙여넣기
+  const editorEl = $('#note-editor');
+  let dragDepth = 0;
+  editorEl.addEventListener('dragenter', (e) => { if (!noteById(currentNote) || !e.dataTransfer.types.includes('Files')) return; e.preventDefault(); dragDepth++; editorEl.classList.add('dropping'); });
+  editorEl.addEventListener('dragover', (e) => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); });
+  editorEl.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; editorEl.classList.remove('dropping'); } });
+  editorEl.addEventListener('drop', (e) => {
+    if (!e.dataTransfer.files.length) return;
+    e.preventDefault(); dragDepth = 0; editorEl.classList.remove('dropping');
+    attachFiles([...e.dataTransfer.files]);
+  });
+  $('#note-body').addEventListener('paste', (e) => {
+    const files = [...(e.clipboardData?.files || [])];
+    if (files.length) { e.preventDefault(); attachFiles(files); }
+  });
+
   function finishNote() {
     const n = noteById(currentNote);
     clearTimeout(noteTimer);
@@ -1878,10 +2009,12 @@
       cfg = { code: newCode(), rev: 0 }; saveCfg();
       await run(push);
       await run(pull);
+      uploadPendingFiles();
     }
     async function join(code) {
       cfg = { code, rev: 0 }; saveCfg();
       await run(pull);
+      uploadPendingFiles();
     }
     function stop() { cfg = {}; saveCfg(); renderSyncStatus(); }
 

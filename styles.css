@@ -1811,3 +1811,42 @@ body:has(.note-dragging) { cursor: grabbing; user-select: none; -webkit-user-sel
 @media (min-width: 641px) { .ai-stage { flex: 1 1 230px; min-width: 210px; } .ai-arrow { flex-basis: 34px; } }
 @media (min-width: 641px) { .ai-stage { flex: 1 1 220px; min-width: 196px; } .ai-arrow { flex-basis: 28px; } .ai-arrow svg { width: 22px; height: 22px; } }
 .ai-stage-text h3, .ai-stage-text p, .ai-goal-wrap h1 { word-break: keep-all; overflow-wrap: break-word; }
+
+/* ===== 메모 첨부파일 ===== */
+.note-editor { position: relative; }
+.note-files { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0 4px; border-top: 1px solid var(--line-soft); max-height: 40%; overflow-y: auto; }
+.note-files[hidden] { display: none; }
+.nf {
+  position: relative; display: flex; align-items: center; gap: 10px; width: 230px; padding: 8px 34px 8px 8px; border-radius: 12px; cursor: pointer;
+  background: var(--glass-strong); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 0 0 0.5px var(--glass-edge), 0 2px 6px rgba(0, 0, 0, 0.05);
+  transition: transform .15s, box-shadow .2s;
+}
+.nf:hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 #fff, 0 0 0 0.5px var(--glass-edge), 0 8px 18px rgba(0, 0, 0, 0.1); }
+.nf-img { flex-direction: column; align-items: stretch; width: 170px; padding: 6px 6px 8px; }
+.nf-thumb { display: block; height: 110px; border-radius: 8px; overflow: hidden; background: var(--fill); }
+.nf-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.nf-thumb.missing::after { content: "이 기기에 없음"; display: grid; place-items: center; height: 100%; font-size: 12px; color: var(--text-3); }
+.nf-icon { flex: none; width: 38px; height: 44px; border-radius: 6px; display: grid; place-items: center; font-size: 10px; font-weight: 800; color: #fff; background: linear-gradient(180deg, #8e8e93, #636366); }
+.nf-text { display: flex; flex-direction: column; min-width: 0; padding: 0 2px; }
+.nf-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nf-size { font-size: 11.5px; color: var(--text-3); }
+.nf-del {
+  position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(0, 0, 0, 0.45); color: #fff; opacity: 0; transition: opacity .15s;
+}
+.nf-del svg { width: 12px; height: 12px; stroke-width: 2.6; }
+.nf:hover .nf-del { opacity: 1; }
+@media (hover: none) { .nf-del { opacity: 1; } }
+.note-drop {
+  display: none; position: absolute; inset: 8px; border-radius: 16px; z-index: 5; place-items: center;
+  font-size: 16px; font-weight: 700; color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 8%, var(--surface)); outline: 2px dashed var(--blue); outline-offset: -6px;
+}
+.note-editor.dropping .note-drop { display: grid; }
+.ni-clip { flex: none; color: var(--text-2); }
+@media (max-width: 640px) {
+  .nf { width: calc(50% - 4px); }
+  .nf-img { width: calc(50% - 4px); }
+  .nf-thumb { height: 96px; }
+}
+.note-files { align-items: flex-start; }

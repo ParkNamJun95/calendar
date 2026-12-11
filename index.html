@@ -25,7 +25,7 @@
   <meta name="format-detection" content="telephone=no">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="styles.css?v=55">
+  <link rel="stylesheet" href="styles.css?v=57">
 </head>
 <body>
 <div class="app">
@@ -38,7 +38,7 @@
         <div class="peek-wrap">
         <div class="peek" aria-hidden="true">
           <div class="pup-stage">
-            <img class="pup-img" src="pup-peek.png?v=55" alt="" draggable="false">
+            <img class="pup-img" src="pup-peek.png?v=57" alt="" draggable="false">
             <svg class="pup-face" viewBox="0 0 364 340" aria-hidden="true">
               <!-- 웃는 얼굴 -->
               <g class="f-smile">
@@ -222,6 +222,10 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>메모
             </button>
             <span class="note-saved" id="note-saved"></span>
+            <button class="icon-btn" id="note-attach" aria-label="파일 첨부" title="파일 첨부 (끌어다 놓기·붙여넣기도 돼요)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg>
+            </button>
+            <input type="file" id="note-file" multiple hidden>
             <button class="icon-btn" id="note-delete" aria-label="메모 삭제" title="메모 삭제">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
             </button>
@@ -229,6 +233,8 @@
           </div>
           <input id="note-title" class="note-title" placeholder="제목" maxlength="200" autocomplete="off">
           <textarea id="note-body" class="note-body" placeholder="내용을 입력하세요"></textarea>
+          <div class="note-files" id="note-files"></div>
+          <div class="note-drop" id="note-drop">여기에 놓으면 첨부돼요</div>
           <div class="note-empty" id="note-empty" hidden>
             <p id="note-empty-text">메모가 없어요</p>
             <button class="btn btn-primary" id="note-empty-new">새 메모 쓰기</button>
@@ -467,7 +473,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="holidays.js?v=55"></script>
-  <script src="app.js?v=55"></script>
+  <script src="holidays.js?v=57"></script>
+  <script src="app.js?v=57"></script>
 </body>
 </html>
