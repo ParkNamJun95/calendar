@@ -1809,3 +1809,5 @@ body:has(.note-dragging) { cursor: grabbing; user-select: none; -webkit-user-sel
   .tabbar { grid-template-columns: repeat(4, 1fr) !important; width: min(380px, calc(100vw - 32px)) !important; }
 }
 @media (min-width: 641px) { .ai-stage { flex: 1 1 230px; min-width: 210px; } .ai-arrow { flex-basis: 34px; } }
+@media (min-width: 641px) { .ai-stage { flex: 1 1 220px; min-width: 196px; } .ai-arrow { flex-basis: 28px; } .ai-arrow svg { width: 22px; height: 22px; } }
+.ai-stage-text h3, .ai-stage-text p, .ai-goal-wrap h1 { word-break: keep-all; overflow-wrap: break-word; }
